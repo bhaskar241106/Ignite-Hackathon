@@ -23,6 +23,7 @@ import { AiAssessmentView } from './components/AiAssessmentView';
 import { CopilotView } from './components/CopilotView';
 import { IntelligenceModuleRenderer } from './components/intelligence/IntelligenceModuleRenderer';
 import { Hero3DGisView, type FlyTo3DTarget } from './components/intelligence/Hero3DGisView';
+import { DisasterIntelligence3DView } from './components/intelligence/DisasterIntelligence3DView';
 import type { IntelligenceModuleId } from './config/intelligenceModules';
 import type { NotificationItem } from './components/NotificationPanel';
 import { INITIAL_AND_PLANNED_LAYERS, type GisLayerDefinition } from './gis/layerRegistry';
@@ -331,6 +332,14 @@ function AuthenticatedCommandCentre() {
             className="h-full"
           />
         </div>
+      )}
+
+      {activeRoute === 'disaster-intelligence' && (
+        <DisasterIntelligence3DView
+          apiClient={apiClient}
+          districts={districts}
+          districtBoundaryFc={boundaryData['ap-district-boundaries']}
+        />
       )}
 
       {(

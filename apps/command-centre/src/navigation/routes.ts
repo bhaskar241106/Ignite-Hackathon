@@ -14,7 +14,8 @@ export type NavRouteId =
   | 'rainfall-ews'
   | 'urban-flood'
   | 'landslide'
-  | 'historical-analysis';
+  | 'historical-analysis'
+  | 'disaster-intelligence';
 
 export interface NavItemConfig {
   id: NavRouteId;
@@ -121,5 +122,11 @@ export const COMMAND_CENTRE_NAV: NavItemConfig[] = [
     implementedInP04: false,
     plannedPrompt: 'P14',
     description: 'Temporal recovery monitoring and past event comparisons.',
+  },
+  {
+    id: 'disaster-intelligence',
+    label: 'Disaster Intelligence',
+    implementedInP04: true,
+    description: 'Multimodal disaster intelligence: satellite + field + weather + population + infrastructure. Priority-ranked response list with evidence traceability, modality disagreements, and ground truth validation.',
   },
 ];
