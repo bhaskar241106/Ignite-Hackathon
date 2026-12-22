@@ -12,10 +12,17 @@
     }
   },
   "dependencies": {
-    "react": "^19.0.0"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-window": "^1.8.10",
+    "react-virtualized-auto-sizer": "^1.0.24",
+    "lucide-react": "^0.475.0",
+    "@trinetra/api-client": "workspace:*"
   },
   "devDependencies": {
-    "@types/react": "^19.0.0"
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/react-window": "^1.8.8"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

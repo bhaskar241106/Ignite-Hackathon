@@ -1,1 +1,3 @@
-window.TRINETRA_CESIUM_ION_ACCESS_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6ImxPeE1tdDRiS2ZqQlVvQm4iLCJqdGkiOiI0YjFkZDFlZC02YzQyLTQ5ZTctODA1Zi0wYzJmN2UyMWM0MWQiLCJpZCI6NDc3NjM1LCJzdWIiOiJyYW1jaGFyYW5fNTQzMiIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJhZXJvdmlldyIsImlhdCI6MTc4ODIzNzQ3NX0.kEcRt0y0jVYTKM2q8yAOoMhOvFzODHQAkvOg7wZPURY";
+// Cesium Ion access token - loaded from environment variable at build time via vite.config.ts
+// VITE_CESIUM_ION_ACCESS_TOKEN is injected by the trinetra-cesium-ion-config plugin
+// Do NOT commit real tokens to this file - use .env.local or deployment environment variables

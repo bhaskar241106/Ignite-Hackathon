@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import DOMPurify from 'dompurify';
 import { normalizeUsernameSlug } from './attestationAuth';
 
 export interface AttestationPdfInput {
@@ -7,6 +8,24 @@ export interface AttestationPdfInput {
   fingerprint: string;
   phrase: string[];
   pdfPassword: string;
+}
+
+/**
+ * Sanitizes a string for safe inclusion in PDF content.
+ * Uses DOMPurify to remove any potentially dangerous HTML/scripts.
+ */
+function sanitizeForPdf(input: string): string {
+  // DOMPurify requires a DOM environment; for Node/JS environments without DOM,
+  // we do a simple sanitization by removing HTML tags and escaping special chars
+  if (typeof window !== 'undefined' && window.DOMParser) {
+    return DOMPurify.sanitize(input, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+  }
+  // Fallback for non-browser environments (tests, SSR)
+  return input
+    .replace(/[<>]/g, '')
+    .replace(/javascript:/gi, '')
+    .replace(/on\w+\s*=/gi, '')
+    .trim();
 }
 
 /**
@@ -60,8 +79,8 @@ export function buildAttestationPdfBytes(input: AttestationPdfInput): Uint8Array
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(12);
   doc.setTextColor(20, 20, 20);
-  doc.text(input.username.trim(), 20, 62);
-  doc.text(input.roleLabel, 110, 62);
+  doc.text(sanitizeForPdf(input.username.trim()), 20, 62);
+  doc.text(sanitizeForPdf(input.roleLabel), 110, 62);
 
   doc.setFont('courier', 'normal');
   doc.setFontSize(8.5);

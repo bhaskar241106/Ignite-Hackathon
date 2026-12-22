@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import `in`.gov.ap.trinetra.field.data.UsbExporter
+import `in`.gov.ap.trinetra.field.data.UsbExportManager
 import `in`.gov.ap.trinetra.field.model.IncidentReport
 import `in`.gov.ap.trinetra.field.ui.theme.FieldSection
 import `in`.gov.ap.trinetra.field.ui.theme.SectionDivider
@@ -47,6 +47,7 @@ fun ExportsScreen(
   incidents: List<IncidentReport>,
   onMarkExported: (Set<String>) -> Unit,
   onShareViaMesh: (IncidentReport) -> Unit,
+  usbExportManager: UsbExportManager,
 ) {
   val context = LocalContext.current
   var exportMessage by remember { mutableStateOf<String?>(null) }
@@ -89,14 +90,12 @@ fun ExportsScreen(
           onClick = {
             exportMessage = null
             exportError = null
-            UsbExporter.exportBundle(context, incidents)
-              .onSuccess { res ->
-                exportMessage = "Exported ${res.incidentCount} incidents (${res.photoCount} photos) to ${res.displayPath}"
-                onMarkExported(incidents.map { it.id }.toSet())
-              }
-              .onFailure { err ->
-                exportError = err.message ?: "Export failed"
-              }
+            usbExportManager.exportBundle(incidents).onSuccess { res ->
+              exportMessage = "Exported ${res.incidentCount} incidents (${res.photoCount} photos) to ${res.displayPath}"
+              onMarkExported(incidents.map { it.id }.toSet())
+            }.onFailure { err ->
+              exportError = err.message ?: "Export failed"
+            }
           },
           modifier = Modifier.fillMaxWidth(),
         )

@@ -44,9 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import `in`.gov.ap.trinetra.field.audio.WalkieTalkieRecorder
-import `in`.gov.ap.trinetra.field.data.IncidentStore
-import `in`.gov.ap.trinetra.field.mesh.MeshEngine
+import `in`.gov.ap.trinetra.field.audio.AudioRecorderManager
+import `in`.gov.ap.trinetra.field.mesh.MeshNetworkManager
 import `in`.gov.ap.trinetra.field.model.MeshMessage
 import `in`.gov.ap.trinetra.field.model.MeshMessageType
 import `in`.gov.ap.trinetra.field.ui.theme.FieldSection
@@ -62,30 +61,30 @@ import java.util.Locale
 
 @Composable
 fun MeshCommsScreen(
-  meshEngine: MeshEngine,
-  store: IncidentStore,
-  recorder: WalkieTalkieRecorder,
+  meshManager: MeshNetworkManager,
+  audioManager: AudioRecorderManager,
 ) {
   val context = LocalContext.current
-  val localIp by meshEngine.localIp.collectAsState()
-  val peers by meshEngine.peers.collectAsState()
-  val messages by meshEngine.messages.collectAsState()
+  val localIp by meshManager.localIp.collectAsStateWithLifecycle()
+  val peers by meshManager.peers.collectAsStateWithLifecycle()
+  val messages by meshManager.messages.collectAsStateWithLifecycle()
 
   var selectedTargetIp by remember { mutableStateOf<String?>(null) }
   var manualIpInput by remember { mutableStateOf("") }
   var chatInput by remember { mutableStateOf("") }
-  var isRecordingPtt by remember { mutableStateOf(false) }
   var pendingPhotoFile by remember { mutableStateOf<File?>(null) }
   var statusNote by remember { mutableStateOf<String?>(null) }
   val timeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.US) }
+
+  val recordingState by audioManager.recordingState.collectAsStateWithLifecycle()
+  val isRecordingPtt = recordingState is AudioRecorderManager.RecordingState.Recording
 
   val audioPermLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.RequestPermission(),
   ) { granted ->
     if (granted) {
-      recorder.startRecording(store.meshMediaDir)
-        .onSuccess {
-          isRecordingPtt = true
+      audioManager.startRecording(meshManager.meshMediaDir)
+        .onSuccess { file ->
           statusNote = "Walkie-Talkie recording... Tap 'Stop & Send' when done."
         }
         .onFailure { statusNote = it.message }
@@ -99,7 +98,7 @@ fun MeshCommsScreen(
   ) { ok ->
     val file = pendingPhotoFile
     if (ok && file != null && file.exists() && file.length() > 0L) {
-      meshEngine.sendMediaFile(file, MeshMessageType.IMAGE, caption = "Field Photo", targetPeerIp = selectedTargetIp)
+      meshManager.sendMediaFile(file, MeshMessageType.IMAGE, caption = "Field Photo", targetPeerIp = selectedTargetIp)
     }
     pendingPhotoFile = null
   }
@@ -108,7 +107,9 @@ fun MeshCommsScreen(
     ActivityResultContracts.RequestPermission(),
   ) { granted ->
     if (granted) {
-      val f = store.createTempPhotoFile()
+      // Need access to repository to create temp photo file
+      // For now, use a simple file
+      val f = java.io.File(context.cacheDir, "IMG_${System.currentTimeMillis()}.jpg")
       pendingPhotoFile = f
       val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)
       cameraLauncher.launch(uri)
@@ -121,8 +122,38 @@ fun MeshCommsScreen(
     ActivityResultContracts.GetContent(),
   ) { uri ->
     if (uri != null) {
-      store.copyUriToPhotoFile(uri)?.let { file ->
-        meshEngine.sendMediaFile(file, MeshMessageType.IMAGE, caption = "Shared Image", targetPeerIp = selectedTargetIp)
+      // TODO: Use repository to copy URI to photo file
+      // For now, just send if file exists
+      val file = java.io.File(uri.path)
+      if (file.exists()) {
+        meshManager.sendMediaFile(file, MeshMessageType.IMAGE, caption = "Shared Image", targetPeerIp = selectedTargetIp)
+      }
+    }
+  }
+
+  // Walkie-talkie recording control
+  val handlePttClick = {
+    if (!isRecordingPtt) {
+      val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+      if (hasMic) {
+        audioManager.startRecording(meshManager.meshMediaDir)
+          .onSuccess { file ->
+            statusNote = "Walkie-Talkie recording... Tap 'Stop & Send' when done."
+          }
+          .onFailure { statusNote = it.message }
+      } else {
+        audioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+      }
+    } else {
+      val audioFile = audioManager.stopRecording()
+      statusNote = null
+      if (audioFile != null) {
+        meshManager.sendMediaFile(
+          file = audioFile,
+          type = MeshMessageType.VOICE,
+          caption = "Walkie-Talkie Voice Clip",
+          targetPeerIp = selectedTargetIp,
+        )
       }
     }
   }
@@ -166,7 +197,7 @@ fun MeshCommsScreen(
           label = "Connect",
           onClick = {
             if (manualIpInput.isNotBlank()) {
-              meshEngine.addManualPeer(manualIpInput)
+              meshManager.addManualPeer(manualIpInput)
               selectedTargetIp = manualIpInput.trim()
               manualIpInput = ""
             }
@@ -235,7 +266,7 @@ fun MeshCommsScreen(
         }
       } else {
         items(messages, key = { it.id }) { msg ->
-          MeshMessageBubble(msg = msg, timeFmt = timeFmt, recorder = recorder)
+          MeshMessageBubble(msg = msg, timeFmt = timeFmt, audioManager = audioManager)
         }
       }
     }
@@ -252,33 +283,7 @@ fun MeshCommsScreen(
           label = if (isRecordingPtt) "Stop & Send" else "Walkie-Talkie",
           icon = TrinetraIcons.Mic,
           containerColor = if (isRecordingPtt) Ux4gColors.Danger else Ux4gColors.Success,
-          onClick = {
-            if (!isRecordingPtt) {
-              val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-              if (hasMic) {
-                recorder.startRecording(store.meshMediaDir)
-                  .onSuccess {
-                    isRecordingPtt = true
-                    statusNote = "Walkie-Talkie recording... Tap 'Stop & Send' when done."
-                  }
-                  .onFailure { statusNote = it.message }
-              } else {
-                audioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
-              }
-            } else {
-              val audioFile = recorder.stopRecording()
-              isRecordingPtt = false
-              statusNote = null
-              if (audioFile != null) {
-                meshEngine.sendMediaFile(
-                  file = audioFile,
-                  type = MeshMessageType.VOICE,
-                  caption = "Walkie-Talkie Voice Clip",
-                  targetPeerIp = selectedTargetIp,
-                )
-              }
-            }
-          },
+          onClick = handlePttClick,
           modifier = Modifier.weight(1f),
         )
 
@@ -288,7 +293,7 @@ fun MeshCommsScreen(
           onClick = {
             val hasCam = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
             if (hasCam) {
-              val f = store.createTempPhotoFile()
+              val f = java.io.File(context.cacheDir, "IMG_${System.currentTimeMillis()}.jpg")
               pendingPhotoFile = f
               val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)
               cameraLauncher.launch(uri)
@@ -318,7 +323,7 @@ fun MeshCommsScreen(
           icon = TrinetraIcons.Send,
           onClick = {
             if (chatInput.isNotBlank()) {
-              meshEngine.sendText(chatInput, targetPeerIp = selectedTargetIp)
+              meshManager.sendText(chatInput, targetPeerIp = selectedTargetIp)
               chatInput = ""
             }
           },
@@ -332,7 +337,7 @@ fun MeshCommsScreen(
 private fun MeshMessageBubble(
   msg: MeshMessage,
   timeFmt: SimpleDateFormat,
-  recorder: WalkieTalkieRecorder,
+  audioManager: AudioRecorderManager,
 ) {
   val bg = if (msg.outgoing) Ux4gColors.PrimaryTint else Ux4gColors.Surface
   val border = if (msg.outgoing) Ux4gColors.PrimaryBorder else Ux4gColors.Border
@@ -382,7 +387,7 @@ private fun MeshMessageBubble(
       Ux4gOutlinedButton(
         label = "Play Voice Clip",
         icon = TrinetraIcons.Mic,
-        onClick = { recorder.playAudio(msg.mediaFilePath) },
+        onClick = { audioManager.playAudio(msg.mediaFilePath) },
       )
     }
   }

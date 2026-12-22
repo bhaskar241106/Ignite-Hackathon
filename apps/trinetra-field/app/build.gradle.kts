@@ -3,6 +3,8 @@ plugins {
   id("org.jetbrains.kotlin.android")
   id("org.jetbrains.kotlin.plugin.compose")
   id("org.jetbrains.kotlin.plugin.serialization")
+  id("com.google.dagger.hilt.android") version "2.48" apply true
+  id("org.jetbrains.kotlin.kapt")
 }
 
 android {
@@ -45,5 +47,24 @@ dependencies {
   implementation("androidx.compose.ui:ui-tooling-preview")
   implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+  implementation("com.google.dagger:hilt-android:2.48")
+  kapt("com.google.dagger:hilt-android-compiler:2.48")
+
+  // Testing dependencies
   testImplementation("junit:junit:4.13.2")
+  testImplementation("org.mockito:mockito-core:5.11.0")
+  testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")
+  testImplementation("org.robolectric:robolectric:4.11")
+  testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.0")
+  testImplementation("androidx.arch.core:core-testing:2.2.0")
+  testImplementation("androidx.test.ext:junit:1.1.5")
+  testImplementation("androidx.test:rules:1.5.0")
+
+  // Android instrumented tests
+  androidTestImplementation("androidx.test.ext:junit:1.1.5")
+  androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
+  androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.6.1")
+  androidTestImplementation("androidx.compose.ui:ui-test-manifest:1.6.1")
+  androidTestImplementation("com.google.dagger:hilt-android-testing:2.48")
+  kaptAndroidTest("com.google.dagger:hilt-android-compiler:2.48")
 }

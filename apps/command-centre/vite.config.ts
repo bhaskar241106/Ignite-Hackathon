@@ -543,10 +543,19 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('maplibre-gl')) return 'maplibre';
+            // MapLibre GL JS and React Map GL
+            if (id.includes('maplibre-gl') || id.includes('react-map-gl')) return 'maplibre';
+            // Leaflet
             if (id.includes('leaflet')) return 'leaflet';
+            // PDF generation
             if (id.includes('jspdf') || id.includes('html2canvas')) return 'pdf';
+            // Supabase
             if (id.includes('@supabase')) return 'supabase';
+            // UI libraries
+            if (id.includes('lucide-react')) return 'ui';
+            if (id.includes('@radix-ui')) return 'ui';
+            // Cesium loads via iframe, not bundled
+            if (id.includes('cesium')) return 'cesium';
             return undefined;
           },
         },
