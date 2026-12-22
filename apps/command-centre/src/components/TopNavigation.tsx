@@ -58,6 +58,12 @@ export function TopNavigation({
       </div>
 
       <div className="flex items-center gap-3">
+        <a
+          href="/landing/index.html"
+          className="hidden rounded-md border border-[#DFE7F0] px-2.5 py-1 text-xs font-medium text-[#475569] hover:bg-[#F5F8FC] hover:text-[#17243A] md:inline-flex"
+        >
+          Portal
+        </a>
         <GlobalSearch apiClient={apiClient} onNavigateToGeography={onNavigateToGeography} />
         <NotificationPanel
           open={notificationsOpen}

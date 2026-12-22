@@ -332,7 +332,7 @@ function AuthenticatedCommandCentre() {
                 id: 'raghu-main',
                 name: 'Raghu Engineering College',
                 kind: 'landmark',
-                lat: 17.9876,
+                lat: 17.9936,
                 lng: 83.41677,
                 altitude: 650,
                 levels: 4,
@@ -433,11 +433,19 @@ function CommandCentreGate() {
   if (status === 'config_error') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <div className="max-w-md">
+        <div className="max-w-md space-y-4">
           <ErrorState
             title="Supabase Configuration Missing"
             message={authError ?? 'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are required.'}
           />
+          <div className="text-center">
+            <a
+              href="/landing/index.html"
+              className="text-xs font-medium text-sky-700 underline underline-offset-2 hover:text-sky-900"
+            >
+              ← Return to TriNetra Public Portal
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -453,6 +461,16 @@ function CommandCentreGate() {
 export function App() {
   return (
     <AuthProvider>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center overflow-hidden"
+      >
+        <img
+          src="/ap-emblem-watermark.webp"
+          alt=""
+          className="w-[min(55vw,440px)] select-none opacity-[0.045]"
+        />
+      </div>
       <CommandCentreGate />
     </AuthProvider>
   );
