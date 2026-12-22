@@ -128,27 +128,6 @@
     .bg-alt { background: var(--band-alt); }
     .bg-obsidian { background: var(--obsidian); color: var(--obsidian-ink); }
 
-    .ap-watermark {
-      position: fixed;
-      inset: 0;
-      z-index: 45;
-      pointer-events: none;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-    }
-    .ap-watermark img {
-      width: min(56vw, 480px);
-      height: auto;
-      opacity: 0.055;
-      filter: saturate(0.85);
-      user-select: none;
-      -webkit-user-drag: none;
-    }
-    @media (max-width: 640px) {
-      .ap-watermark img { width: 74vw; opacity: 0.05; }
-    }
-
     /* Top Pixel Scroll Progress */
     .scroll-progress {
       position: fixed;
@@ -568,6 +547,7 @@
     .kinetic-sticky {
       position: sticky;
       top: 66px;
+      z-index: 2;
       height: calc(100vh - 66px);
       height: calc(100svh - 66px);
       display: flex;
@@ -1165,6 +1145,35 @@
       font-weight: 700;
     }
 
+    .district-select {
+      padding: 0.42rem 0.75rem;
+      border: 1px solid var(--border-dark-strong);
+      border-radius: 3px;
+      background: var(--obsidian-inset);
+      color: var(--obsidian-ink);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      cursor: pointer;
+    }
+    .district-select:focus { outline: 2px solid var(--px-canary); outline-offset: 2px; }
+
+    .live-telemetry-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem 1.25rem;
+      padding: 0.72rem 0.95rem;
+      margin-bottom: 1.15rem;
+      border: 1px solid var(--border-dark);
+      border-radius: 4px;
+      background: var(--obsidian-inset);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--obsidian-muted);
+    }
+    .live-telemetry-bar strong { color: var(--px-canary); font-weight: 600; }
+
     .triage-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
@@ -1272,6 +1281,7 @@
     .site-footer {
       border-top: 2px solid var(--ink);
       background: var(--band-alt);
+      position: relative;
     }
     .footer-inner {
       padding-block: 1.75rem;
@@ -1304,11 +1314,68 @@
       transition: transform 0.22s var(--spring), box-shadow 0.22s var(--spring), background-color 0.2s ease;
     }
     .footer-btn:hover { background: var(--px-coral); transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--ink); }
+
+    /* Slight dark-tone AP state border clockwise preloader (no LOADING text) */
+    #apPreloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      background: radial-gradient(circle at 50% 45%, #161519 0%, #0C0C10 100%);
+      transition: opacity 0.55s var(--ease), visibility 0.55s var(--ease);
+    }
+    #apPreloader.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #apPreloader svg {
+      width: min(320px, 70vw);
+      height: auto;
+      overflow: visible;
+    }
+    #apPreloader path {
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: none;
+    }
+    #apPreloader .ap-track {
+      stroke: rgba(250, 245, 235, 0.14);
+    }
+    #apPreloader .ap-run {
+      stroke: url(#apLandingWarmTrace);
+      stroke-dasharray: 24 76;
+      stroke-dashoffset: 0;
+      animation: apTraceClockwise 2s linear infinite;
+      filter: drop-shadow(0 0 5px rgba(255, 208, 47, 0.42));
+    }
+    @keyframes apTraceClockwise {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 100; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #apPreloader .ap-run { animation-duration: 8s; }
+    }
   </style>
 </head>
 <body>
-  <div class="ap-watermark" aria-hidden="true">
-    <img src="./assets/ap-emblem-watermark.webp" alt="" />
+  <div id="apPreloader" role="status" aria-label="Initializing TriNetra">
+    <svg viewBox="-5 1 440 378" aria-hidden="true">
+      <defs>
+        <linearGradient id="apLandingWarmTrace" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFE47A" />
+          <stop offset="45%" stop-color="#FFD02F" />
+          <stop offset="75%" stop-color="#FF8205" />
+          <stop offset="100%" stop-color="#FA500F" />
+        </linearGradient>
+      </defs>
+      <path class="ap-track" d="M424.8 10.0L422.0 9.0L420.5 10.8L418.0 11.0L417.8 13.5L416.2 15.0L412.0 17.2L408.0 17.0L407.8 23.5L403.0 26.0L403.2 29.0L402.2 30.0L395.8 29.8L393.0 31.2L390.8 31.2L388.0 28.8L381.5 29.0L379.8 27.2L377.8 20.2L375.2 17.8L372.2 17.8L369.8 15.2L368.8 12.2L366.5 10.8L363.0 15.2L360.8 15.2L359.0 14.0L357.8 15.8L358.0 18.2L357.2 19.0L354.5 19.0L353.0 18.0L349.8 20.5L351.0 23.5L353.2 25.8L353.2 28.0L346.2 32.0L340.0 32.0L340.0 33.2L337.8 35.8L338.0 39.2L335.8 41.8L336.2 48.0L334.8 49.8L334.8 52.8L333.2 54.0L330.5 54.0L328.5 51.0L324.5 49.8L322.0 52.0L322.2 55.0L320.2 57.0L318.2 58.0L315.2 58.0L314.8 55.2L311.8 52.2L309.8 47.2L306.5 44.8L304.2 48.0L303.0 48.0L303.0 49.2L300.8 51.8L301.0 55.2L299.0 57.0L299.0 61.2L297.8 62.8L297.8 65.0L299.0 66.5L298.8 70.5L295.0 73.2L291.5 73.0L289.0 70.8L284.8 70.8L279.2 75.0L271.2 78.0L268.2 81.0L264.2 81.0L262.2 84.0L252.8 83.8L251.2 85.0L247.5 85.0L246.0 83.8L241.5 84.0L240.0 82.8L237.8 82.8L234.0 85.2L233.8 88.2L230.5 88.0L229.0 86.8L225.8 86.8L223.0 88.0L223.0 91.2L221.8 94.0L224.5 97.0L226.8 97.2L228.0 101.5L231.2 104.8L233.8 106.0L236.2 105.8L238.2 107.8L241.2 109.0L241.2 111.0L237.8 113.8L237.5 116.8L235.8 116.8L234.2 118.0L231.8 117.8L230.2 119.0L227.5 119.0L225.5 117.8L221.8 123.5L221.2 127.0L217.5 127.0L216.0 125.8L213.5 126.0L211.5 124.0L206.5 121.8L204.2 123.0L201.5 126.8L199.2 126.8L197.0 125.0L195.8 126.8L195.8 132.0L193.5 132.0L192.8 130.0L188.0 127.8L185.2 128.0L182.5 130.8L180.2 131.0L177.0 134.2L175.8 138.0L179.0 140.5L179.0 143.2L175.0 147.2L174.5 148.8L172.2 148.8L169.0 145.8L163.8 144.8L160.5 146.8L149.8 149.8L146.2 152.0L141.8 151.8L137.2 154.0L134.8 157.8L135.0 161.2L134.0 162.0L135.0 165.0L135.0 170.2L133.5 171.8L131.2 171.8L130.0 170.8L124.8 170.8L119.2 173.0L117.2 176.0L114.0 176.0L114.0 180.2L111.5 182.8L107.5 182.0L106.8 180.0L104.0 178.8L101.2 180.0L90.8 179.8L88.2 182.0L84.0 182.0L84.0 185.2L81.2 189.0L80.0 189.0L80.0 190.2L78.2 192.0L75.0 192.2L73.0 189.8L70.5 190.8L63.8 189.8L62.2 191.0L58.5 191.0L57.0 189.8L52.5 190.0L49.0 187.8L44.5 188.0L43.0 186.8L35.5 187.0L34.0 185.8L26.8 185.8L21.0 188.0L21.0 189.2L17.8 192.5L20.0 195.5L20.0 202.2L17.8 204.8L18.0 209.2L16.2 211.0L15.0 211.0L14.8 212.2L18.0 215.5L17.8 218.0L20.0 220.5L20.0 221.8L21.2 221.8L23.2 223.8L23.0 226.8L24.2 227.8L24.0 234.2L21.2 237.0L13.5 237.0L6.5 232.8L4.8 234.8L4.8 237.5L3.8 238.8L4.0 240.8L8.0 242.5L8.0 248.2L6.2 250.0L5.0 250.0L5.0 255.2L2.8 260.2L4.0 261.5L5.0 264.8L6.2 264.8L10.2 268.8L10.0 272.2L9.0 273.8L11.8 277.2L13.0 282.5L9.8 286.0L13.0 288.5L12.8 292.0L16.8 297.2L16.8 299.5L14.8 302.8L15.0 307.5L16.5 309.0L20.8 308.8L21.5 307.8L25.8 307.8L25.8 302.5L26.5 301.8L29.2 301.8L33.8 304.0L37.2 303.8L40.0 306.5L40.0 311.8L43.0 312.0L48.5 308.8L54.8 308.8L54.8 307.5L61.8 301.5L62.2 299.8L64.2 299.8L67.8 305.0L70.2 303.0L74.2 302.8L75.0 303.5L75.0 306.2L73.8 307.8L74.0 310.2L72.8 311.8L73.0 313.8L76.2 313.8L79.0 315.5L79.0 318.8L79.8 319.0L82.5 317.8L88.2 317.8L89.0 318.5L89.0 331.8L95.2 333.8L98.2 335.8L98.0 340.2L96.0 344.2L94.0 346.2L93.0 349.2L90.2 352.0L88.0 352.0L84.5 355.8L82.0 356.0L82.0 359.2L79.0 365.0L80.2 366.8L83.2 366.8L85.2 368.8L89.8 371.0L92.0 371.0L94.5 369.8L96.2 367.0L98.0 367.0L99.8 365.5L100.0 363.2L101.8 361.5L103.0 358.0L102.8 355.5L105.0 353.0L104.8 350.5L106.5 348.8L112.5 345.8L115.2 345.8L116.8 348.0L123.0 346.5L126.8 349.0L132.0 349.0L136.5 342.8L142.8 342.8L142.8 341.5L147.8 337.5L148.2 333.0L150.5 333.0L153.8 336.0L158.2 335.8L160.2 337.8L164.0 339.0L166.8 336.8L166.5 333.8L167.2 333.0L170.0 333.0L174.8 330.8L174.8 327.5L178.8 322.5L181.0 322.5L182.5 324.0L184.5 322.8L187.2 322.8L190.0 324.5L191.0 327.5L193.8 329.8L195.0 326.8L193.8 325.2L194.0 322.8L193.0 321.5L193.0 319.8L190.0 314.5L190.0 311.2L192.0 305.8L186.0 293.5L184.8 288.8L184.8 281.5L186.0 280.0L185.8 277.5L187.0 276.0L186.8 271.0L188.0 268.0L188.0 261.8L186.8 260.2L184.8 254.2L182.8 252.2L182.0 242.8L180.8 241.2L180.8 232.5L182.0 231.0L182.0 225.2L183.8 220.5L189.0 214.0L191.8 203.5L197.5 197.8L203.2 195.0L205.0 195.0L208.5 192.8L216.2 192.8L218.0 194.5L218.0 198.5L221.8 202.0L228.0 201.0L230.5 198.8L231.8 198.8L231.5 193.8L237.8 187.5L239.8 181.5L241.0 180.0L240.8 177.5L242.0 176.0L242.8 172.5L246.5 168.8L250.5 166.8L261.2 166.8L262.8 168.0L270.0 168.0L275.5 164.8L278.0 165.0L279.2 164.0L281.0 164.0L283.5 161.8L298.5 154.8L300.0 153.0L299.8 150.5L300.8 148.5L303.0 146.2L302.0 144.5L302.0 142.2L303.0 141.0L303.0 132.8L301.8 130.0L300.0 129.5L300.0 127.2L308.5 118.8L309.5 118.8L317.5 112.8L334.5 104.8L337.5 101.8L345.5 98.8L353.8 90.5L353.8 89.5L356.8 86.5L358.8 81.5L361.5 78.8L362.5 78.8L369.5 70.8L391.5 59.8L395.8 55.5L396.8 52.5L405.8 44.5L410.8 36.5L415.8 31.5L418.0 28.0L418.0 26.2L425.8 17.5L427.0 13.8L425.0 12.5Z" />
+      <path class="ap-run" pathLength="100" d="M424.8 10.0L422.0 9.0L420.5 10.8L418.0 11.0L417.8 13.5L416.2 15.0L412.0 17.2L408.0 17.0L407.8 23.5L403.0 26.0L403.2 29.0L402.2 30.0L395.8 29.8L393.0 31.2L390.8 31.2L388.0 28.8L381.5 29.0L379.8 27.2L377.8 20.2L375.2 17.8L372.2 17.8L369.8 15.2L368.8 12.2L366.5 10.8L363.0 15.2L360.8 15.2L359.0 14.0L357.8 15.8L358.0 18.2L357.2 19.0L354.5 19.0L353.0 18.0L349.8 20.5L351.0 23.5L353.2 25.8L353.2 28.0L346.2 32.0L340.0 32.0L340.0 33.2L337.8 35.8L338.0 39.2L335.8 41.8L336.2 48.0L334.8 49.8L334.8 52.8L333.2 54.0L330.5 54.0L328.5 51.0L324.5 49.8L322.0 52.0L322.2 55.0L320.2 57.0L318.2 58.0L315.2 58.0L314.8 55.2L311.8 52.2L309.8 47.2L306.5 44.8L304.2 48.0L303.0 48.0L303.0 49.2L300.8 51.8L301.0 55.2L299.0 57.0L299.0 61.2L297.8 62.8L297.8 65.0L299.0 66.5L298.8 70.5L295.0 73.2L291.5 73.0L289.0 70.8L284.8 70.8L279.2 75.0L271.2 78.0L268.2 81.0L264.2 81.0L262.2 84.0L252.8 83.8L251.2 85.0L247.5 85.0L246.0 83.8L241.5 84.0L240.0 82.8L237.8 82.8L234.0 85.2L233.8 88.2L230.5 88.0L229.0 86.8L225.8 86.8L223.0 88.0L223.0 91.2L221.8 94.0L224.5 97.0L226.8 97.2L228.0 101.5L231.2 104.8L233.8 106.0L236.2 105.8L238.2 107.8L241.2 109.0L241.2 111.0L237.8 113.8L237.5 116.8L235.8 116.8L234.2 118.0L231.8 117.8L230.2 119.0L227.5 119.0L225.5 117.8L221.8 123.5L221.2 127.0L217.5 127.0L216.0 125.8L213.5 126.0L211.5 124.0L206.5 121.8L204.2 123.0L201.5 126.8L199.2 126.8L197.0 125.0L195.8 126.8L195.8 132.0L193.5 132.0L192.8 130.0L188.0 127.8L185.2 128.0L182.5 130.8L180.2 131.0L177.0 134.2L175.8 138.0L179.0 140.5L179.0 143.2L175.0 147.2L174.5 148.8L172.2 148.8L169.0 145.8L163.8 144.8L160.5 146.8L149.8 149.8L146.2 152.0L141.8 151.8L137.2 154.0L134.8 157.8L135.0 161.2L134.0 162.0L135.0 165.0L135.0 170.2L133.5 171.8L131.2 171.8L130.0 170.8L124.8 170.8L119.2 173.0L117.2 176.0L114.0 176.0L114.0 180.2L111.5 182.8L107.5 182.0L106.8 180.0L104.0 178.8L101.2 180.0L90.8 179.8L88.2 182.0L84.0 182.0L84.0 185.2L81.2 189.0L80.0 189.0L80.0 190.2L78.2 192.0L75.0 192.2L73.0 189.8L70.5 190.8L63.8 189.8L62.2 191.0L58.5 191.0L57.0 189.8L52.5 190.0L49.0 187.8L44.5 188.0L43.0 186.8L35.5 187.0L34.0 185.8L26.8 185.8L21.0 188.0L21.0 189.2L17.8 192.5L20.0 195.5L20.0 202.2L17.8 204.8L18.0 209.2L16.2 211.0L15.0 211.0L14.8 212.2L18.0 215.5L17.8 218.0L20.0 220.5L20.0 221.8L21.2 221.8L23.2 223.8L23.0 226.8L24.2 227.8L24.0 234.2L21.2 237.0L13.5 237.0L6.5 232.8L4.8 234.8L4.8 237.5L3.8 238.8L4.0 240.8L8.0 242.5L8.0 248.2L6.2 250.0L5.0 250.0L5.0 255.2L2.8 260.2L4.0 261.5L5.0 264.8L6.2 264.8L10.2 268.8L10.0 272.2L9.0 273.8L11.8 277.2L13.0 282.5L9.8 286.0L13.0 288.5L12.8 292.0L16.8 297.2L16.8 299.5L14.8 302.8L15.0 307.5L16.5 309.0L20.8 308.8L21.5 307.8L25.8 307.8L25.8 302.5L26.5 301.8L29.2 301.8L33.8 304.0L37.2 303.8L40.0 306.5L40.0 311.8L43.0 312.0L48.5 308.8L54.8 308.8L54.8 307.5L61.8 301.5L62.2 299.8L64.2 299.8L67.8 305.0L70.2 303.0L74.2 302.8L75.0 303.5L75.0 306.2L73.8 307.8L74.0 310.2L72.8 311.8L73.0 313.8L76.2 313.8L79.0 315.5L79.0 318.8L79.8 319.0L82.5 317.8L88.2 317.8L89.0 318.5L89.0 331.8L95.2 333.8L98.2 335.8L98.0 340.2L96.0 344.2L94.0 346.2L93.0 349.2L90.2 352.0L88.0 352.0L84.5 355.8L82.0 356.0L82.0 359.2L79.0 365.0L80.2 366.8L83.2 366.8L85.2 368.8L89.8 371.0L92.0 371.0L94.5 369.8L96.2 367.0L98.0 367.0L99.8 365.5L100.0 363.2L101.8 361.5L103.0 358.0L102.8 355.5L105.0 353.0L104.8 350.5L106.5 348.8L112.5 345.8L115.2 345.8L116.8 348.0L123.0 346.5L126.8 349.0L132.0 349.0L136.5 342.8L142.8 342.8L142.8 341.5L147.8 337.5L148.2 333.0L150.5 333.0L153.8 336.0L158.2 335.8L160.2 337.8L164.0 339.0L166.8 336.8L166.5 333.8L167.2 333.0L170.0 333.0L174.8 330.8L174.8 327.5L178.8 322.5L181.0 322.5L182.5 324.0L184.5 322.8L187.2 322.8L190.0 324.5L191.0 327.5L193.8 329.8L195.0 326.8L193.8 325.2L194.0 322.8L193.0 321.5L193.0 319.8L190.0 314.5L190.0 311.2L192.0 305.8L186.0 293.5L184.8 288.8L184.8 281.5L186.0 280.0L185.8 277.5L187.0 276.0L186.8 271.0L188.0 268.0L188.0 261.8L186.8 260.2L184.8 254.2L182.8 252.2L182.0 242.8L180.8 241.2L180.8 232.5L182.0 231.0L182.0 225.2L183.8 220.5L189.0 214.0L191.8 203.5L197.5 197.8L203.2 195.0L205.0 195.0L208.5 192.8L216.2 192.8L218.0 194.5L218.0 198.5L221.8 202.0L228.0 201.0L230.5 198.8L231.8 198.8L231.5 193.8L237.8 187.5L239.8 181.5L241.0 180.0L240.8 177.5L242.0 176.0L242.8 172.5L246.5 168.8L250.5 166.8L261.2 166.8L262.8 168.0L270.0 168.0L275.5 164.8L278.0 165.0L279.2 164.0L281.0 164.0L283.5 161.8L298.5 154.8L300.0 153.0L299.8 150.5L300.8 148.5L303.0 146.2L302.0 144.5L302.0 142.2L303.0 141.0L303.0 132.8L301.8 130.0L300.0 129.5L300.0 127.2L308.5 118.8L309.5 118.8L317.5 112.8L334.5 104.8L337.5 101.8L345.5 98.8L353.8 90.5L353.8 89.5L356.8 86.5L358.8 81.5L361.5 78.8L362.5 78.8L369.5 70.8L391.5 59.8L395.8 55.5L396.8 52.5L405.8 44.5L410.8 36.5L415.8 31.5L418.0 28.0L418.0 26.2L425.8 17.5L427.0 13.8L425.0 12.5Z" />
+    </svg>
   </div>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
@@ -1338,7 +1405,7 @@
       </nav>
 
       <div class="nav-actions">
-        <a class="nav-cta" href="./signin.html">Sign In →</a>
+        <a class="nav-cta" id="headerAuthBtn" href="./signin.html">Sign In →</a>
         <button class="mobile-btn" id="mobileBtn" type="button" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open menu">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <line x1="2" y1="5" x2="16" y2="5" stroke="currentColor" stroke-width="1.8" />
@@ -1776,14 +1843,19 @@
           <div class="dark-card reveal-up" style="--d:0.06s;">
             <div class="triage-top">
               <div>
-                <span class="mono">TRINETRA_PRIORITY_V2</span>
+                <span class="mono">TRINETRA_PRIORITY_V2 · LIVE AP TELEMETRY</span>
                 <h3 style="font-family:var(--font-display); font-size:1.75rem; font-weight:700; letter-spacing:-0.025em; margin:0.2rem 0 0;">Priority Triage Workbench</h3>
               </div>
-              <div class="preset-row" role="group" aria-label="Triage presets">
-                <button class="preset-pill" type="button" data-preset="coastal" aria-pressed="true">Coastal Mandal</button>
-                <button class="preset-pill" type="button" data-preset="missing" aria-pressed="false">Missing Access Data</button>
-                <button class="preset-pill" type="button" data-preset="surge" aria-pressed="false">Corroborated Surge</button>
+              <div class="preset-row" role="group" aria-label="Live district telemetry controls">
+                <label class="sr-only" for="liveDistrictSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Select Andhra Pradesh District</label>
+                <select class="district-select" id="liveDistrictSelect" aria-label="Andhra Pradesh District"></select>
+                <button class="preset-pill" id="btnFetchLive" type="button" aria-pressed="true">Refresh Live Data</button>
+                <button class="preset-pill" id="btnSimulateMissing" type="button" aria-pressed="false">Omit Access Factor</button>
               </div>
+            </div>
+
+            <div class="live-telemetry-bar" id="liveTelemetryBar" aria-live="polite">
+              <span>Loading live Open-Meteo &amp; RainViewer telemetry for Andhra Pradesh...</span>
             </div>
 
             <div class="triage-grid">
@@ -2010,14 +2082,15 @@
         if (!reducedMotion) {
           var vh = window.innerHeight || 800;
 
-          // Kinetic Scroll Statement Band (desktop)
+          // Kinetic Scroll Statement Band (desktop) — stays cleanly inside left/right bounds
           if (kineticBand && kLine1 && kLine2 && window.innerWidth > 780) {
             var kRect = kineticBand.getBoundingClientRect();
             var kScrollable = Math.max(1, kineticBand.offsetHeight - vh);
             var kp = Math.min(1, Math.max(0, -kRect.top / kScrollable));
-            var shift = (kp - 0.35) * 90;
-            kLine1.style.transform = 'translate3d(' + (-shift).toFixed(2) + 'px, 0, 0)';
-            kLine2.style.transform = 'translate3d(' + (shift).toFixed(2) + 'px, 0, 0)';
+            var shift1 = (1 - kp) * 48;
+            var shift2 = kp * 42;
+            kLine1.style.transform = 'translate3d(' + shift1.toFixed(2) + 'px, 0, 0)';
+            kLine2.style.transform = 'translate3d(' + shift2.toFixed(2) + 'px, 0, 0)';
           } else if (kLine1 && kLine2) {
             kLine1.style.transform = '';
             kLine2.style.transform = '';
@@ -2048,7 +2121,7 @@
             var scrolled = Math.min(scrollable, Math.max(0, -tRect.top));
             var p = scrolled / scrollable;
 
-            var maxShift = Math.max(0, railStrip.scrollWidth - (railViewport.clientWidth - 20));
+            var maxShift = Math.max(0, railStrip.scrollWidth - (railViewport.clientWidth - 28));
             var targetX = p * maxShift;
             railCurrentX += (targetX - railCurrentX) * 0.16;
             railStrip.style.transform = 'translate3d(' + (-railCurrentX).toFixed(2) + 'px, 0, 0)';
@@ -2251,16 +2324,61 @@
       });
 
       /* --------------------------------------------------------------------
-         9. Priority Triage Sliders (trinetra_priority_v2)
+         9. Live AP District Telemetry (Open-Meteo + RainViewer) & Priority Triage
          -------------------------------------------------------------------- */
+      var AP_DISTRICTS = [
+        { district: 'Alluri Sitharama Raju', code: 'ASR', lat: 18.04666, lng: 82.56352, peakTmax: 37.6 },
+        { district: 'Anakapalli', code: 'AKP', lat: 17.69984, lng: 82.74683, peakTmax: 41.3 },
+        { district: 'Ananthapuramu', code: 'ATP', lat: 14.72476, lng: 77.4492, peakTmax: 42.2 },
+        { district: 'Annamayya', code: 'ANM', lat: 13.78846, lng: 78.55818, peakTmax: 39.8 },
+        { district: 'Bapatla', code: 'BPT', lat: 15.93374, lng: 80.45346, peakTmax: 44.0 },
+        { district: 'Chittoor', code: 'CTR', lat: 13.20318, lng: 78.99699, peakTmax: 42.4 },
+        { district: 'Dr.B.R.Ambedkar Konaseema', code: 'KNS', lat: 16.62438, lng: 82.02567, peakTmax: 39.2 },
+        { district: 'East Godavari', code: 'EGD', lat: 16.99606, lng: 81.6923, peakTmax: 42.2 },
+        { district: 'Eluru', code: 'ELR', lat: 17.01461, lng: 81.18263, peakTmax: 44.5 },
+        { district: 'Guntur', code: 'GNT', lat: 16.28594, lng: 80.46263, peakTmax: 44.1 },
+        { district: 'Kakinada', code: 'KKD', lat: 17.10364, lng: 82.25395, peakTmax: 40.1 },
+        { district: 'Krishna', code: 'KRS', lat: 16.23601, lng: 81.10659, peakTmax: 45.1 },
+        { district: 'Kurnool', code: 'KNL', lat: 15.54841, lng: 77.62833, peakTmax: 41.7 },
+        { district: 'Markapuram', code: 'MRK', lat: 15.66464, lng: 79.2664, peakTmax: 44.5 },
+        { district: 'NTR', code: 'NTR', lat: 16.81661, lng: 80.42786, peakTmax: 45.1 },
+        { district: 'Nandyal', code: 'NDL', lat: 15.5257, lng: 78.28881, peakTmax: 43.2 },
+        { district: 'Palnadu', code: 'PLD', lat: 16.32372, lng: 79.81849, peakTmax: 45.9 },
+        { district: 'Parvathipuram Manyam', code: 'PVP', lat: 18.75104, lng: 83.45696, peakTmax: 36.7 },
+        { district: 'Polavaram', code: 'PLV', lat: 17.61782, lng: 81.60943, peakTmax: 42.6 },
+        { district: 'Prakasam', code: 'PKM', lat: 15.5649, lng: 79.79308, peakTmax: 44.6 },
+        { district: 'Sri Potti Sriramulu Nellore', code: 'NLR', lat: 14.55775, lng: 79.6393, peakTmax: 45.5 },
+        { district: 'Sri Sathya Sai', code: 'SSS', lat: 14.16839, lng: 77.67812, peakTmax: 40.4 },
+        { district: 'Srikakulam', code: 'SKL', lat: 18.62214, lng: 84.17484, peakTmax: 35.9 },
+        { district: 'Tirupati', code: 'TPT', lat: 13.88978, lng: 79.60929, peakTmax: 44.4 },
+        { district: 'Visakhapatnam', code: 'VZG', lat: 17.80638, lng: 83.3197, peakTmax: 42.4 },
+        { district: 'Vizianagaram', code: 'VZM', lat: 18.27514, lng: 83.42092, peakTmax: 38.0 },
+        { district: 'West Godavari', code: 'WGD', lat: 16.64368, lng: 81.5926, peakTmax: 41.5 },
+        { district: 'Y.S.R.Kadapa', code: 'KDP', lat: 14.53919, lng: 78.62908, peakTmax: 43.2 }
+      ];
+
       var WEIGHTS = { human: 0.30, infra: 0.25, hazard: 0.25, access: 0.20 };
-      var PRESETS = {
-        coastal: { human: { on: true, val: 82 }, infra: { on: true, val: 74 }, hazard: { on: true, val: 84 }, access: { on: true, val: 62 } },
-        missing: { human: { on: true, val: 86 }, infra: { on: true, val: 76 }, hazard: { on: true, val: 80 }, access: { on: false, val: 60 } },
-        surge:   { human: { on: true, val: 92 }, infra: { on: true, val: 88 }, hazard: { on: true, val: 94 }, access: { on: true, val: 80 } }
+      var triageState = {
+        human: { on: true, val: 68 },
+        infra: { on: true, val: 62 },
+        hazard: { on: true, val: 50 },
+        access: { on: true, val: 45 }
       };
-      var triageState = JSON.parse(JSON.stringify(PRESETS.coastal));
-      var presetPills = Array.prototype.slice.call(document.querySelectorAll('.preset-pill'));
+
+      var districtSelect = document.getElementById('liveDistrictSelect');
+      var telemetryBar = document.getElementById('liveTelemetryBar');
+      var btnFetchLive = document.getElementById('btnFetchLive');
+      var btnSimulateMissing = document.getElementById('btnSimulateMissing');
+
+      if (districtSelect) {
+        AP_DISTRICTS.forEach(function (d) {
+          var opt = document.createElement('option');
+          opt.value = d.code;
+          opt.textContent = d.district + ' (' + d.code + ')';
+          if (d.code === 'KKD') opt.selected = true;
+          districtSelect.appendChild(opt);
+        });
+      }
 
       function renderTriage() {
         var num = 0, den = 0, cnt = 0;
@@ -2296,20 +2414,100 @@
           : 'All factors omitted — insufficient evidence.';
       }
 
-      presetPills.forEach(function (pill) {
-        pill.addEventListener('click', function () {
-          var key = pill.getAttribute('data-preset');
-          if (!PRESETS[key]) return;
-          presetPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
-          triageState = JSON.parse(JSON.stringify(PRESETS[key]));
+      function fetchLiveDistrictData(code) {
+        var dist = AP_DISTRICTS.find(function (d) { return d.code === code; }) || AP_DISTRICTS[10];
+        if (telemetryBar) {
+          telemetryBar.innerHTML = '<span>Fetching live Open-Meteo &amp; RainViewer telemetry for <strong>' + dist.district + '</strong>...</span>';
+        }
+
+        var meteoUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + dist.lat +
+          '&longitude=' + dist.lng +
+          '&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m' +
+          '&hourly=precipitation,soil_moisture_0_to_7cm&forecast_days=3&timezone=Asia%2FKolkata';
+
+        Promise.allSettled([
+          fetch(meteoUrl).then(function (r) { if (!r.ok) throw new Error('Open-Meteo HTTP ' + r.status); return r.json(); }),
+          fetch('https://api.rainviewer.com/public/weather-maps.json').then(function (r) { if (!r.ok) throw new Error('RainViewer HTTP ' + r.status); return r.json(); })
+        ]).then(function (results) {
+          var meteoRes = results[0];
+          var radarRes = results[1];
+
+          var radarInfo = 'Radar feed unavailable';
+          if (radarRes.status === 'fulfilled' && radarRes.value && radarRes.value.radar) {
+            var past = Array.isArray(radarRes.value.radar.past) ? radarRes.value.radar.past : [];
+            var latestFrame = past.length ? past[past.length - 1] : null;
+            if (latestFrame && latestFrame.time) {
+              var dt = new Date(latestFrame.time * 1000);
+              radarInfo = 'RainViewer Radar: ' + dt.toISOString().slice(11, 16) + ' UTC (' + past.length + ' frames)';
+            }
+          }
+
+          if (meteoRes.status === 'fulfilled' && meteoRes.value && meteoRes.value.current) {
+            var cur = meteoRes.value.current;
+            var hourly = meteoRes.value.hourly || {};
+            var rainArr = Array.isArray(hourly.precipitation) ? hourly.precipitation : [];
+            var soilArr = Array.isArray(hourly.soil_moisture_0_to_7cm) ? hourly.soil_moisture_0_to_7cm : [];
+            var rain24h = rainArr.slice(0, 24).reduce(function (s, v) { return s + (Number(v) || 0); }, 0);
+            var rain72h = rainArr.slice(0, 72).reduce(function (s, v) { return s + (Number(v) || 0); }, 0);
+            var soil = soilArr.length && soilArr[0] != null ? Number(soilArr[0]) : 0.25;
+            var temp = Number(cur.temperature_2m || 0);
+            var wind = Number(cur.wind_speed_10m || 0);
+            var precip = Number(cur.precipitation || 0);
+            var rh = Number(cur.relative_humidity_2m || 0);
+
+            // Derive transparent 0-100 triage inputs directly from live meteorological & baseline observations
+            var hazardScore = Math.min(100, Math.round(rain24h * 1.4 + wind * 0.9 + Math.max(0, temp - 34) * 4.5 + precip * 4));
+            var accessScore = Math.min(100, Math.round(soil * 95 + rain24h * 0.9 + wind * 0.6));
+            var humanBase = Math.min(100, Math.round(35 + (dist.peakTmax ? (dist.peakTmax - 34) * 3.8 : 20) + rain72h * 0.5));
+            var infraBase = Math.min(100, Math.round(32 + wind * 0.8 + rain72h * 0.65));
+
+            triageState.human = { on: true, val: Math.max(15, humanBase) };
+            triageState.infra = { on: true, val: Math.max(15, infraBase) };
+            triageState.hazard = { on: true, val: Math.max(10, hazardScore) };
+            triageState.access = { on: true, val: Math.max(10, accessScore) };
+
+            if (btnSimulateMissing) btnSimulateMissing.setAttribute('aria-pressed', 'false');
+            renderTriage();
+
+            if (telemetryBar) {
+              telemetryBar.innerHTML =
+                '<span><strong>LIVE OPEN-METEO (' + dist.district + '):</strong> ' +
+                temp.toFixed(1) + '°C · RH ' + rh + '% · Wind ' + wind.toFixed(1) + ' km/h · 24h Rain ' + rain24h.toFixed(1) + ' mm · Soil ' + soil.toFixed(2) + ' m³/m³</span>' +
+                '<span>' + radarInfo + '</span>';
+            }
+          } else {
+            if (telemetryBar) {
+              telemetryBar.innerHTML =
+                '<span><strong>TELEMETRY OFFLINE:</strong> Unable to reach Open-Meteo for ' + dist.district + ' — manual slider values active.</span>' +
+                '<span>' + radarInfo + '</span>';
+            }
+          }
+        });
+      }
+
+      if (districtSelect) {
+        districtSelect.addEventListener('change', function () {
+          fetchLiveDistrictData(districtSelect.value);
+        });
+      }
+      if (btnFetchLive) {
+        btnFetchLive.addEventListener('click', function () {
+          fetchLiveDistrictData(districtSelect ? districtSelect.value : 'KKD');
+        });
+      }
+      if (btnSimulateMissing) {
+        btnSimulateMissing.addEventListener('click', function () {
+          var nextOff = triageState.access.on;
+          triageState.access.on = !nextOff;
+          btnSimulateMissing.setAttribute('aria-pressed', String(nextOff));
           renderTriage();
         });
-      });
+      }
 
       document.querySelectorAll('[data-enable]').forEach(function (chk) {
         chk.addEventListener('change', function () {
           triageState[chk.getAttribute('data-enable')].on = chk.checked;
-          presetPills.forEach(function (p) { p.setAttribute('aria-pressed', 'false'); });
+          if (btnSimulateMissing) btnSimulateMissing.setAttribute('aria-pressed', String(!triageState.access.on));
           renderTriage();
         });
       });
@@ -2317,11 +2515,48 @@
       document.querySelectorAll('[data-slider]').forEach(function (sld) {
         sld.addEventListener('input', function () {
           triageState[sld.getAttribute('data-slider')].val = parseInt(sld.value, 10);
-          presetPills.forEach(function (p) { p.setAttribute('aria-pressed', 'false'); });
           renderTriage();
         });
       });
+
       renderTriage();
+      fetchLiveDistrictData('KKD');
+
+      /* --------------------------------------------------------------------
+         10. Unified Auth Link, Verified Session & Clockwise AP Preloader Dismiss
+         -------------------------------------------------------------------- */
+      var preloaderEl = document.getElementById('apPreloader');
+      var hidePreloader = function () {
+        if (preloaderEl) preloaderEl.classList.add('done');
+      };
+      if (document.readyState === 'complete') {
+        setTimeout(hidePreloader, 1200);
+      } else {
+        window.addEventListener('load', function () {
+          setTimeout(hidePreloader, 1200);
+        });
+        setTimeout(hidePreloader, 2400);
+      }
+
+      var authBtn = document.getElementById('headerAuthBtn');
+      var isViteApp = window.location.pathname.indexOf('/landing/') !== -1;
+      if (isViteApp) {
+        document.querySelectorAll('a[href="./signin.html"]').forEach(function (a) {
+          a.setAttribute('href', '../');
+        });
+      }
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var savedRaw = sessionStorage.getItem('trinetra_portal_auth');
+        var saved = savedRaw ? JSON.parse(savedRaw) : null;
+        var roleLabel = params.get('role') || (saved && saved.role);
+        var signerAddr = params.get('signer') || (saved && saved.signer);
+        if (authBtn && roleLabel && signerAddr) {
+          authBtn.textContent = roleLabel + ' · ' + signerAddr.slice(0, 6) + '…';
+          authBtn.style.background = 'var(--px-butter)';
+          authBtn.style.color = 'var(--ink)';
+        }
+      } catch (_err) {}
     })();
   </script>
 </body>
