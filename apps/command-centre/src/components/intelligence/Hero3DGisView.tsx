@@ -181,7 +181,7 @@ export const Hero3DGisView: React.FC<Hero3DGisViewProps> = ({
     if (isReady || loadError) return;
     const timer = window.setTimeout(() => {
       setSlowLoad(true);
-    }, 12000);
+    }, 6000);
     return () => window.clearTimeout(timer);
   }, [isReady, loadError, reloadNonce]);
 
