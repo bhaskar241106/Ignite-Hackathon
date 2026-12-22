@@ -2538,7 +2538,6 @@
         setTimeout(hidePreloader, 2400);
       }
 
-      var authBtn = document.getElementById('headerAuthBtn');
       var isViteApp = window.location.pathname.indexOf('/landing/') !== -1;
       if (isViteApp) {
         document.querySelectorAll('a[href="./signin.html"]').forEach(function (a) {
@@ -2546,16 +2545,7 @@
         });
       }
       try {
-        var params = new URLSearchParams(window.location.search);
-        var savedRaw = sessionStorage.getItem('trinetra_portal_auth');
-        var saved = savedRaw ? JSON.parse(savedRaw) : null;
-        var roleLabel = params.get('role') || (saved && saved.role);
-        var signerAddr = params.get('signer') || (saved && saved.signer);
-        if (authBtn && roleLabel && signerAddr) {
-          authBtn.textContent = roleLabel + ' · ' + signerAddr.slice(0, 6) + '…';
-          authBtn.style.background = 'var(--px-butter)';
-          authBtn.style.color = 'var(--ink)';
-        }
+        sessionStorage.removeItem('trinetra_portal_auth');
       } catch (_err) {}
     })();
   </script>

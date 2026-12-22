@@ -129,11 +129,22 @@
         <ol class="steps-list">
           <li>Create your account with <strong>Username</strong> and <strong>Role</strong>.</li>
           <li>Generate your <strong>12-word key attestation</strong> and download it as a <strong>password-locked PDF</strong>.</li>
-          <li>Confirm the random boxes in <strong>12-Box Authentication Mode</strong> to enter.</li>
+          <li>Confirm <strong>all 12 boxes</strong> when creating an account, or just <strong>5–6 random boxes</strong> on Sign In.</li>
         </ol>
-        <a class="btn-glass-primary" href="http://127.0.0.1:5174/">
+        <a class="btn-glass-primary" id="launchAuthBtn" href="../">
           Launch Command Centre Auth →
         </a>
+        <script>
+          (function () {
+            var btn = document.getElementById('launchAuthBtn');
+            if (!btn) return;
+            var host = window.location.hostname || '127.0.0.1';
+            var target = window.location.port === '4173'
+              ? window.location.protocol + '//' + host + ':5174/'
+              : '../';
+            btn.setAttribute('href', target);
+          })();
+        </script>
       </section>
     </main>
 

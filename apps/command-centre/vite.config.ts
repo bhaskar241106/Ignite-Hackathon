@@ -27,17 +27,21 @@ function sendJson(res: ServerResponse, status: number, body: Record<string, unkn
   res.end(JSON.stringify(body));
 }
 
-function normalizeSlug(username: string): string {
-  const cleaned = username
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return cleaned || 'officer';
+function canonicalUsername(username: string): string {
+  return username.trim().toLowerCase();
 }
 
-function deriveInternalEmail(slug: string): string {
-  return `officer.${slug.slice(0, 32)}@trinetra.internal`;
+function deriveInternalEmail(canonicalUser: string): string {
+  const safePrefix =
+    canonicalUser
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 18) || 'officer';
+  const userHash = createHash('sha256')
+    .update(`trinetra-user-v1:${canonicalUser}`)
+    .digest('hex')
+    .slice(0, 16);
+  return `officer.${safePrefix}.${userHash}@trinetra.internal`;
 }
 
 function deriveInternalPassword(serviceRoleKey: string, internalEmail: string): string {
@@ -47,9 +51,9 @@ function deriveInternalPassword(serviceRoleKey: string, internalEmail: string): 
     .slice(0, 48);
 }
 
-function hashWord(slug: string, index: number, word: string): string {
+function hashWord(canonicalUser: string, index: number, word: string): string {
   return createHash('sha256')
-    .update(`trinetra-word-v1:${slug}:${index}:${word.trim().toLowerCase()}`)
+    .update(`trinetra-word-v1:${canonicalUser}:${index}:${word.trim().toLowerCase()}`)
     .digest('hex');
 }
 
@@ -152,10 +156,10 @@ function trinetraAttestationAuthPlugin(
           return;
         }
 
-        const slug = normalizeSlug(username);
-        const internalEmail = deriveInternalEmail(slug);
+        const canonicalUser = canonicalUsername(username);
+        const internalEmail = deriveInternalEmail(canonicalUser);
         const internalPassword = deriveInternalPassword(serviceRoleKey, internalEmail);
-        const wordHashes = words.map((w, idx) => hashWord(slug, idx, w));
+        const wordHashes = words.map((w, idx) => hashWord(canonicalUser, idx, w));
 
         const adminHeaders = {
           apikey: serviceRoleKey,
@@ -282,8 +286,8 @@ function trinetraAttestationAuthPlugin(
           return;
         }
 
-        const slug = normalizeSlug(username);
-        const internalEmail = deriveInternalEmail(slug);
+        const canonicalUser = canonicalUsername(username);
+        const internalEmail = deriveInternalEmail(canonicalUser);
         const adminHeaders = {
           apikey: serviceRoleKey,
           Authorization: `Bearer ${serviceRoleKey}`,
@@ -300,7 +304,7 @@ function trinetraAttestationAuthPlugin(
         }
 
         for (const ans of answers) {
-          if (hashWord(slug, ans.index, ans.word) !== storedHashes[ans.index]) {
+          if (hashWord(canonicalUser, ans.index, ans.word) !== storedHashes[ans.index]) {
             sendJson(res, 401, {
               error: `Box #${String(ans.index + 1).padStart(2, '0')} does not match your 12-word attestation key.`,
             });
@@ -364,6 +368,20 @@ export default defineConfig(({ mode }) => {
           target: 'https://bhuvan-vec1.nrsc.gov.in',
           changeOrigin: true,
           rewrite: (p) => p.replace(/^\/bhuvan-wms/, '/bhuvan/gwc/service/wms'),
+        },
+      },
+    },
+    build: {
+      chunkSizeWarningLimit: 900,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('maplibre-gl')) return 'maplibre';
+            if (id.includes('leaflet')) return 'leaflet';
+            if (id.includes('jspdf') || id.includes('html2canvas')) return 'pdf';
+            if (id.includes('@supabase')) return 'supabase';
+            return undefined;
+          },
         },
       },
     },
