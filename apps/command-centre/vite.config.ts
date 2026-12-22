@@ -339,12 +339,147 @@ function trinetraAttestationAuthPlugin(
   };
 }
 
+function trinetraGroqCopilotPlugin(
+  groqKeysRaw: string,
+  groqModel: string,
+  groqBaseUrl: string,
+): Plugin {
+  const keys = groqKeysRaw
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
+  const model = groqModel.trim() || 'openai/gpt-oss-20b';
+  const baseUrl = (groqBaseUrl.trim() || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
+
+  const attach = (middlewares: {
+    use: (
+      path: string,
+      handler: (req: IncomingMessage, res: ServerResponse, next: () => void) => void,
+    ) => void;
+  }) => {
+    middlewares.use('/api/copilot/groq', (req, res, next) => {
+      if (req.method !== 'POST') {
+        next();
+        return;
+      }
+      void (async () => {
+        if (keys.length === 0) {
+          sendJson(res, 200, {
+            status: 'provider_unavailable',
+            content: null,
+            model_used: 'deterministic_evidence_grounder',
+          });
+          return;
+        }
+        try {
+          const body = await readJsonBody(req);
+          const question = typeof body.question === 'string' ? body.question.trim() : '';
+          const intent = typeof body.intent === 'string' ? body.intent : 'incident_discovery';
+          const evidenceLines = Array.isArray(body.evidenceLines)
+            ? body.evidenceLines.filter((x): x is string => typeof x === 'string')
+            : [];
+
+          const systemPrompt = [
+            'You are TRINETRA Disaster Response Copilot for Andhra Pradesh State Command Centre.',
+            'Rules: Be concise, operational, and strictly evidence-grounded.',
+            'Never fabricate incidents, satellite observations, or assessments.',
+            'If no TRINETRA database records match, clearly state that no matching records exist in the database while still answering general operational or greeting queries helpfully.',
+            'Never issue autonomous emergency dispatches or declare structures safe.',
+          ].join(' ');
+
+          const evidenceBlock =
+            evidenceLines.length > 0
+              ? `Retrieved TRINETRA Records:\n${evidenceLines.join('\n')}`
+              : 'Retrieved TRINETRA Records: None matching in current database.';
+
+          const userPrompt = `Intent: ${intent}\n${evidenceBlock}\n\nUser Question: ${question}`;
+
+          let lastStatus = 'provider_unavailable';
+          for (const key of keys) {
+            try {
+              const resp = await fetch(`${baseUrl}/chat/completions`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${key}`,
+                },
+                body: JSON.stringify({
+                  model,
+                  temperature: 0.1,
+                  max_tokens: 800,
+                  messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: userPrompt },
+                  ],
+                }),
+              });
+              if (resp.status === 429) {
+                lastStatus = 'rate_limited';
+                continue;
+              }
+              if (resp.status === 401 || resp.status === 403) {
+                lastStatus = 'auth_error';
+                continue;
+              }
+              if (!resp.ok) {
+                lastStatus = 'invalid_response';
+                continue;
+              }
+              const data = (await resp.json()) as {
+                choices?: Array<{ message?: { content?: string } }>;
+              };
+              const text = data.choices?.[0]?.message?.content?.trim();
+              if (!text) {
+                lastStatus = 'invalid_response';
+                continue;
+              }
+              sendJson(res, 200, {
+                status: 'live_llm',
+                content: text,
+                model_used: model,
+              });
+              return;
+            } catch {
+              lastStatus = 'timeout';
+            }
+          }
+
+          sendJson(res, 200, {
+            status: lastStatus,
+            content: null,
+            model_used: 'deterministic_evidence_grounder',
+          });
+        } catch {
+          sendJson(res, 200, {
+            status: 'invalid_response',
+            content: null,
+            model_used: 'deterministic_evidence_grounder',
+          });
+        }
+      })();
+    });
+  };
+
+  return {
+    name: 'trinetra-groq-copilot',
+    configureServer(server) {
+      attach(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attach(server.middlewares);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const rootEnvDir = path.resolve(__dirname, '../..');
   const serverEnv = loadEnv(mode, rootEnvDir, '');
   const supabaseUrl = serverEnv.SUPABASE_URL || serverEnv.VITE_SUPABASE_URL || '';
   const anonKey = serverEnv.VITE_SUPABASE_ANON_KEY || '';
   const serviceRoleKey = serverEnv.SUPABASE_SERVICE_ROLE_KEY || '';
+  const groqKeys = serverEnv.GROQ_API_KEYS || serverEnv.TRINETRA_LLM_API_KEYS || serverEnv.GROQ_API_KEY || '';
+  const groqModel = serverEnv.TRINETRA_LLM_MODEL || 'openai/gpt-oss-20b';
+  const groqBaseUrl = serverEnv.TRINETRA_LLM_BASE_URL || 'https://api.groq.com/openai/v1';
 
   return {
     envDir: '../..',
@@ -352,6 +487,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       trinetraAttestationAuthPlugin(supabaseUrl, anonKey, serviceRoleKey),
+      trinetraGroqCopilotPlugin(groqKeys, groqModel, groqBaseUrl),
     ],
     server: {
       proxy: {
