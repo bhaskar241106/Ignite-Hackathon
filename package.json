@@ -1,0 +1,20 @@
+{
+  "name": "trinetra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TRINETRA — Andhra Pradesh Multimodal Disaster Intelligence & Geospatial Damage Assessment Platform",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --if-present build"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,42 @@
+# Dependencies & package managers
+node_modules/
+.pnpm-store/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Build outputs
+dist/
+build/
+.vite/
+.turbo/
+*.tsbuildinfo
+
+# Environment & secrets (never commit credentials)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.keystore
+google-services.json
+
+# Supabase local state
+backend/supabase/.temp/
+backend/supabase/.branches/
+
+# Mobile / Android native artifacts
+apps/field-intelligence/android/app/build/
+apps/field-intelligence/android/.gradle/
+apps/communication/.gradle/
+apps/communication/build/
+apps/communication/app/build/
+*.apk
+*.aab
+local.properties
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

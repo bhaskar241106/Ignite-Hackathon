@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "TRINETRA Field Intelligence",
+    "slug": "trinetra-field-intelligence",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "in.gov.ap.trinetra.field",
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA",
+        "RECORD_AUDIO",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TRINETRA uses your location to tag disaster incidents and field observations."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "TRINETRA uses your camera to capture field photographs and video evidence.",
+          "photosPermission": "TRINETRA accesses your gallery to attach existing field photographs and videos."
+        }
+      ]
+    ]
+  }
+}

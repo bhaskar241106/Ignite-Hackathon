@@ -1,0 +1,40 @@
+{
+  "name": "@trinetra/field-intelligence",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/App.tsx",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "^2.1.0",
+    "@react-native-community/netinfo": "11.4.1",
+    "@react-navigation/bottom-tabs": "^7.2.0",
+    "@react-navigation/native": "^7.0.14",
+    "@react-navigation/native-stack": "^7.2.0",
+    "@trinetra/api-client": "workspace:*",
+    "@trinetra/configuration": "workspace:*",
+    "@trinetra/shared-types": "workspace:*",
+    "@trinetra/validation": "workspace:*",
+    "expo": "^52.0.0",
+    "expo-crypto": "~14.0.2",
+    "expo-document-picker": "~13.0.3",
+    "expo-file-system": "~18.0.12",
+    "expo-image-picker": "~16.0.6",
+    "expo-location": "~18.0.10",
+    "expo-sqlite": "~15.1.4",
+    "react": "^19.0.0",
+    "react-native": "^0.77.0",
+    "react-native-safe-area-context": "^5.2.0",
+    "react-native-screens": "^4.6.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.2.0",
+    "@types/react": "^19.0.0",
+    "jsdom": "^26.0.0",
+    "vitest": "^3.0.0"
+  }
+}
