@@ -349,7 +349,7 @@ export const Hero3DGisView: React.FC<Hero3DGisViewProps> = ({
                   id: 'raghu-main',
                   name: 'Raghu Engineering College',
                   kind: 'landmark',
-                  lat: 17.9876,
+                  lat: 17.9936,
                   lng: 83.41677,
                   altitude: 650,
                   inspect: false,
