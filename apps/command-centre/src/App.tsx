@@ -281,7 +281,11 @@ function AuthenticatedCommandCentre() {
       {activeRoute === 'analytics' && <AnalyticsReportingView apiClient={apiClient} />}
 
       {activeRoute === 'satellite-intelligence' && (
-        <SatelliteIntelligenceView apiClient={apiClient} />
+        <SatelliteIntelligenceView
+          apiClient={apiClient}
+          districts={districts}
+          districtBoundaryFc={boundaryData['ap-district-boundaries']}
+        />
       )}
 
       {activeRoute === 'ai-assessment' && <AiAssessmentView apiClient={apiClient} user={user} />}
@@ -354,39 +358,73 @@ function AuthenticatedCommandCentre() {
       )}
 
       {activeRoute === 'geographical-intelligence' && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="space-y-4 rounded border border-slate-200 bg-white p-3">
-            <GeographyInspector
-              districts={districts}
-              mandals={mandals}
-              villages={villages}
-              selectedDistrictId={selectedDistrictId}
-              selectedMandalId={selectedMandalId}
-              selectedVillageId={selectedVillageId}
-              searchQuery=""
-              searchResults={[]}
-              selectedGeography={selectedGeography}
-              onSelectDistrict={(id) => void handleSelectDistrict(id)}
-              onSelectMandal={(id) => void handleSelectMandal(id)}
-              onSelectVillage={handleSelectVillage}
-              onSearchChange={() => {}}
-              onResetOverview={() => setResetSignal((n) => n + 1)}
-            />
-            <LayerControlPanel layers={layers} onToggleLayer={handleToggleLayer} />
-            <ExternalDatasetCataloguePanel apiClient={apiClient} />
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="xl:col-span-8">
+              <StatewideMap
+                layers={layers}
+                boundaryData={boundaryData}
+                incidents={incidents}
+                resetSignal={resetSignal}
+                cursorCoords={cursorCoords}
+                selectedDistrictName={districts.find((d) => d.id === selectedDistrictId)?.name ?? null}
+                onCoordinateHover={setCursorCoords}
+                onToggleLayer={handleToggleLayer}
+                onResetOverview={() => {
+                  setSelectedDistrictId('');
+                  setSelectedMandalId('');
+                  setSelectedVillageId('');
+                  setMandals([]);
+                  setVillages([]);
+                  setSelectedGeography(null);
+                  setResetSignal((n) => n + 1);
+                }}
+                onSelectDistrictName={(distName) => {
+                  const matched = districts.find(
+                    (d) => d.name.trim().toLowerCase() === distName.trim().toLowerCase(),
+                  );
+                  if (matched) void handleSelectDistrict(matched.id);
+                }}
+              />
+            </div>
+            <div className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)] xl:col-span-4">
+              <GeographyInspector
+                districts={districts}
+                mandals={mandals}
+                villages={villages}
+                selectedDistrictId={selectedDistrictId}
+                selectedMandalId={selectedMandalId}
+                selectedVillageId={selectedVillageId}
+                searchQuery=""
+                searchResults={[]}
+                selectedGeography={selectedGeography}
+                onSelectDistrict={(id) => void handleSelectDistrict(id)}
+                onSelectMandal={(id) => void handleSelectMandal(id)}
+                onSelectVillage={handleSelectVillage}
+                onSearchChange={() => {}}
+                onResetOverview={() => {
+                  setSelectedDistrictId('');
+                  setSelectedMandalId('');
+                  setSelectedVillageId('');
+                  setMandals([]);
+                  setVillages([]);
+                  setSelectedGeography(null);
+                  setResetSignal((n) => n + 1);
+                }}
+              />
+            </div>
           </div>
-          <div className="lg:col-span-2">
-            <StatewideMap
-              layers={layers}
-              boundaryData={boundaryData}
-              incidents={incidents}
-              resetSignal={resetSignal}
-              cursorCoords={cursorCoords}
-              onCoordinateHover={setCursorCoords}
-              onToggleLayer={handleToggleLayer}
-              onResetOverview={() => setResetSignal((n) => n + 1)}
-              flyToOnMarkerClick={false}
-            />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="xl:col-span-4">
+              <LayerControlPanel
+                layers={layers}
+                boundaryData={boundaryData}
+                onToggleLayer={handleToggleLayer}
+              />
+            </div>
+            <div className="xl:col-span-8">
+              <ExternalDatasetCataloguePanel apiClient={apiClient} />
+            </div>
           </div>
         </div>
       )}
