@@ -46,6 +46,13 @@ export interface DashboardOverviewProps {
   initialIncidentId?: string | null;
   onOpenEvidence?: (evidenceId: string) => void;
   onSelectIncident?: (incidentId: string) => void;
+  fusionSummary?: {
+    topZoneName: string;
+    topRankScore: number;
+    disagreementCount: number;
+    totalZones: number;
+  } | null;
+  onOpenFusionSpace?: () => void;
 }
 
 export function DashboardOverview({
@@ -77,6 +84,8 @@ export function DashboardOverview({
   initialIncidentId = null,
   onOpenEvidence,
   onSelectIncident,
+  fusionSummary = null,
+  onOpenFusionSpace,
 }: DashboardOverviewProps) {
   const selectedDistrictName = districts.find((d) => d.id === selectedDistrictId)?.name ?? null;
 
@@ -89,6 +98,32 @@ export function DashboardOverview({
         error={error}
         onRetry={onRetry}
       />
+
+      {fusionSummary && onOpenFusionSpace && (
+        <section
+          aria-label="Multimodal Fusion Prioritisation Summary"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-black/15 bg-[#FAF5EB] px-4 py-2.5 text-xs shadow-[0_2px_6px_rgba(17,17,17,0.04)]"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="rounded bg-[#111111] px-2 py-0.5 font-mono text-[10px] font-bold text-[#FFD02F]">
+              FUSION 50/30/20
+            </span>
+            <span className="font-semibold text-[#111111]">
+              Top Visakhapatnam Mandal: {fusionSummary.topZoneName} (rankScore {fusionSummary.topRankScore.toFixed(3)})
+            </span>
+            <span className="font-mono text-[11px] text-[#514F4B]">
+              • {fusionSummary.totalZones} LGD mandals • {fusionSummary.disagreementCount} VERIFY FIRST flag(s) • Uncalibrated heuristic
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenFusionSpace}
+            className="rounded-md border border-[#111111] bg-[#FFE47A] px-3 py-1 font-mono text-[11px] font-semibold text-[#111111] transition hover:bg-[#FFD02F]"
+          >
+            Open Fusion Space →
+          </button>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="space-y-4 xl:col-span-8">

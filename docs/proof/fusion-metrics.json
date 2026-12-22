@@ -1,0 +1,663 @@
+{
+  "generated_at": "2026-12-22T22:20:15Z",
+  "test_1_imagery_onnx_gpu": {
+    "gpu_device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "all_within_0_02": true,
+    "pairs": [
+      {
+        "pair_id": "palu",
+        "resolution": "1024x1024",
+        "inference_ms": 1596.18,
+        "building_pixels": 415216,
+        "background_pixels": 633360,
+        "shares": {
+          "no_damage": 0.2775,
+          "minor_damage": 0.0029,
+          "major_damage": 0.0921,
+          "destroyed": 0.6275
+        },
+        "pixel_counts": {
+          "no_damage": 115224,
+          "minor_damage": 1195,
+          "major_damage": 38254,
+          "destroyed": 260543
+        },
+        "image_score": 0.683486,
+        "expected_reference": 0.684,
+        "deviation": 0.000514,
+        "within_0_02": true
+      },
+      {
+        "pair_id": "santa-rosa",
+        "resolution": "1024x1024",
+        "inference_ms": 1371.85,
+        "building_pixels": 254861,
+        "background_pixels": 793715,
+        "shares": {
+          "no_damage": 0.122,
+          "minor_damage": 0.0,
+          "major_damage": 0.0,
+          "destroyed": 0.878
+        },
+        "pixel_counts": {
+          "no_damage": 31091,
+          "minor_damage": 0,
+          "major_damage": 0,
+          "destroyed": 223770
+        },
+        "image_score": 0.878008,
+        "expected_reference": 0.878,
+        "deviation": 8e-06,
+        "within_0_02": true
+      },
+      {
+        "pair_id": "matthew",
+        "resolution": "1024x1024",
+        "inference_ms": 1214.33,
+        "building_pixels": 320255,
+        "background_pixels": 728321,
+        "shares": {
+          "no_damage": 0.0368,
+          "minor_damage": 0.946,
+          "major_damage": 0.0172,
+          "destroyed": 0.0
+        },
+        "pixel_counts": {
+          "no_damage": 11796,
+          "minor_damage": 302946,
+          "major_damage": 5513,
+          "destroyed": 0
+        },
+        "image_score": 0.246817,
+        "expected_reference": 0.247,
+        "deviation": 0.000183,
+        "within_0_02": true
+      }
+    ]
+  },
+  "test_2_text_humaid": {
+    "train_rows": 53531,
+    "test_rows": 15160,
+    "held_out_verified": {
+      "precision": 0.8788,
+      "recall": 0.8516,
+      "f1": 0.865,
+      "accuracy": 0.848,
+      "roc_auc": 0.9261,
+      "confusion_matrix": {
+        "tp": 7380,
+        "fp": 1018,
+        "fn": 1286,
+        "tn": 5476
+      }
+    },
+    "judge_reports": {
+      "severe": {
+        "text": "hospital isolated people trapped water rising",
+        "text_score": 0.55117,
+        "predicted_urgent": true,
+        "top_terms": [
+          {
+            "term": "people",
+            "tfidf": 0.213,
+            "coef": 2.1496,
+            "contribution": 0.4578,
+            "direction": "urgent"
+          },
+          {
+            "term": "water",
+            "tfidf": 0.2572,
+            "coef": -1.5588,
+            "contribution": -0.4009,
+            "direction": "non_urgent"
+          },
+          {
+            "term": "hospital",
+            "tfidf": 0.4595,
+            "coef": 0.6427,
+            "contribution": 0.2953,
+            "direction": "urgent"
+          },
+          {
+            "term": "trapped",
+            "tfidf": 0.4498,
+            "coef": 0.3305,
+            "contribution": 0.1487,
+            "direction": "urgent"
+          },
+          {
+            "term": "isolated",
+            "tfidf": 0.5257,
+            "coef": 0.1107,
+            "contribution": 0.0582,
+            "direction": "urgent"
+          },
+          {
+            "term": "rising",
+            "tfidf": 0.4458,
+            "coef": 0.1022,
+            "contribution": 0.0456,
+            "direction": "urgent"
+          }
+        ],
+        "latency_ms": 4.12
+      },
+      "non_severe": {
+        "text": "area safe water receding roads normal",
+        "text_score": 0.144067,
+        "predicted_urgent": false,
+        "top_terms": [
+          {
+            "term": "safe",
+            "tfidf": 0.3833,
+            "coef": -1.5886,
+            "contribution": -0.6089,
+            "direction": "non_urgent"
+          },
+          {
+            "term": "water",
+            "tfidf": 0.319,
+            "coef": -1.5588,
+            "contribution": -0.4973,
+            "direction": "non_urgent"
+          },
+          {
+            "term": "normal",
+            "tfidf": 0.5946,
+            "coef": -0.4315,
+            "contribution": -0.2566,
+            "direction": "non_urgent"
+          },
+          {
+            "term": "roads",
+            "tfidf": 0.4705,
+            "coef": -0.0643,
+            "contribution": -0.0303,
+            "direction": "non_urgent"
+          },
+          {
+            "term": "area",
+            "tfidf": 0.42,
+            "coef": 0.0248,
+            "contribution": 0.0104,
+            "direction": "urgent"
+          }
+        ],
+        "latency_ms": 2.38
+      },
+      "severe_gt_safe": true
+    }
+  },
+  "test_3_fusion_fixture": {
+    "fixture": {
+      "inputs": {
+        "imagery": 0.92,
+        "text": 0.9,
+        "context": 0.8
+      },
+      "weights": {
+        "imagery": 0.5,
+        "text": 0.3,
+        "context": 0.2
+      },
+      "contributions": {
+        "imagery": 0.46,
+        "text": 0.27,
+        "context": 0.16
+      },
+      "priority": 0.89,
+      "matches_expected_0_890": true
+    },
+    "all_zones_within_0_01": true,
+    "max_abs_diff": 0.0,
+    "zone_checks": [
+      {
+        "zone_id": "vzg-4867",
+        "mandal_name": "Visakhapatnam (Urban)",
+        "contrib_sum": 0.997507,
+        "priority": 0.997507,
+        "abs_diff": 0.0,
+        "within_0_01": true
+      },
+      {
+        "zone_id": "vzg-4869",
+        "mandal_name": "Gajuwaka",
+        "contrib_sum": 0.989919,
+        "priority": 0.989919,
+        "abs_diff": 0.0,
+        "within_0_01": true
+      },
+      {
+        "zone_id": "vzg-4865",
+        "mandal_name": "Bheemunipatnam",
+        "contrib_sum": 0.798274,
+        "priority": 0.798274,
+        "abs_diff": 0.0,
+        "within_0_01": true
+      },
+      {
+        "zone_id": "vzg-4866",
+        "mandal_name": "Visakhapatnam (Rural)",
+        "contrib_sum": 0.595583,
+        "priority": 0.595583,
+        "abs_diff": 0.0,
+        "within_0_01": true
+      },
+      {
+        "zone_id": "vzg-4862",
+        "mandal_name": "Pendurthi",
+        "contrib_sum": 0.431329,
+        "priority": 0.431329,
+        "abs_diff": 0.0,
+        "within_0_01": true
+      },
+      {
+        "zone_id": "vzg-4868",
+        "mandal_name": "Pedagantyada",
+        "contrib_sum": 0.42553,
+        "priority": 0.42553,
+        "abs_diff": 0.0,
+        "within_0_01": true
+      },
+      {
+        "zone_id": "vzg-4864",
+        "mandal_name": "Padmanabham",
+        "contrib_sum": 0.215522,
+        "priority": 0.215522,
+        "abs_diff": 0.0,
+        "within_0_01": true
+      },
+      {
+        "zone_id": "vzg-4863",
+        "mandal_name": "Anandapuram",
+        "contrib_sum": 0.203693,
+        "priority": 0.203693,
+        "abs_diff": 0.0,
+        "within_0_01": true
+      }
+    ]
+  },
+  "test_4_and_5_ranking_ablation": {
+    "reference_name": "visakhapatnam_proxy_reference_v1",
+    "reference_note": "Metrics compare each ablation variant against the named benchmark proxy reference (visakhapatnam_proxy_reference_v1), NOT field-validated ground truth.",
+    "threshold": 0.5,
+    "ablation_ms": 2.68,
+    "fused_confusion_at_0_50": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 3,
+      "tn": 2
+    },
+    "disagreement_count": 3,
+    "top_3_zones": [
+      {
+        "rank": 1,
+        "mandal_name": "Visakhapatnam (Urban)",
+        "priority": 0.997507,
+        "rank_score": 0.997507,
+        "confidence": 0.95,
+        "disagreement_status": "CORROBORATED"
+      },
+      {
+        "rank": 2,
+        "mandal_name": "Gajuwaka",
+        "priority": 0.989919,
+        "rank_score": 0.989919,
+        "confidence": 0.95,
+        "disagreement_status": "CORROBORATED"
+      },
+      {
+        "rank": 3,
+        "mandal_name": "Bheemunipatnam",
+        "priority": 0.798274,
+        "rank_score": 0.798274,
+        "confidence": 0.758,
+        "disagreement_status": "CORROBORATED"
+      }
+    ],
+    "ablation_variants": [
+      {
+        "variant": "imagery",
+        "label": "Imagery Only (damage-spotter ONNX)",
+        "weights": {
+          "imagery": 1.0,
+          "text": 0.0,
+          "context": 0.0
+        },
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "spearman": 0.7857,
+        "top_zone": "Visakhapatnam (Urban)"
+      },
+      {
+        "variant": "text",
+        "label": "Text Only (HumAID TF-IDF + LogReg)",
+        "weights": {
+          "imagery": 0.0,
+          "text": 1.0,
+          "context": 0.0
+        },
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1": 0.9091,
+        "spearman": 0.6667,
+        "top_zone": "Visakhapatnam (Urban)"
+      },
+      {
+        "variant": "context",
+        "label": "Context Only (LGD + WorldPop 2020)",
+        "weights": {
+          "imagery": 0.0,
+          "text": 0.0,
+          "context": 1.0
+        },
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "spearman": 0.7857,
+        "top_zone": "Visakhapatnam (Urban)"
+      },
+      {
+        "variant": "fused",
+        "label": "Fused Multimodal (Active Weights + Disagreement Rule)",
+        "weights": {
+          "imagery": 0.5,
+          "text": 0.3,
+          "context": 0.2
+        },
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "spearman": 1.0,
+        "top_zone": "Visakhapatnam (Urban)"
+      }
+    ],
+    "ranking_orders_by_variant": {
+      "imagery": [
+        "Visakhapatnam (Urban)",
+        "Gajuwaka",
+        "Visakhapatnam (Rural)",
+        "Bheemunipatnam",
+        "Padmanabham",
+        "Anandapuram",
+        "Pendurthi",
+        "Pedagantyada"
+      ],
+      "text": [
+        "Visakhapatnam (Urban)",
+        "Gajuwaka",
+        "Pedagantyada",
+        "Bheemunipatnam",
+        "Pendurthi",
+        "Padmanabham",
+        "Anandapuram",
+        "Visakhapatnam (Rural)"
+      ],
+      "context": [
+        "Visakhapatnam (Urban)",
+        "Gajuwaka",
+        "Pedagantyada",
+        "Visakhapatnam (Rural)",
+        "Pendurthi",
+        "Bheemunipatnam",
+        "Padmanabham",
+        "Anandapuram"
+      ],
+      "fused": [
+        "Visakhapatnam (Urban)",
+        "Gajuwaka",
+        "Bheemunipatnam",
+        "Visakhapatnam (Rural)",
+        "Pendurthi",
+        "Pedagantyada",
+        "Padmanabham",
+        "Anandapuram"
+      ]
+    },
+    "modalities_change_ranking": true,
+    "distinct_ranking_orders": 4
+  },
+  "test_6_disagreement": {
+    "existing_disagreements": [
+      {
+        "rank": 4,
+        "zone_id": "vzg-4866",
+        "mandal_name": "Visakhapatnam (Rural)",
+        "imagery_score": 0.992531,
+        "text_score": 0.004339,
+        "delta_imagery_text": 0.988192,
+        "status": "VERIFY FIRST",
+        "priority": 0.595583,
+        "rank_score": 0.488378,
+        "expected_rank_score": 0.488378,
+        "confidence_before_penalty": 0.5718,
+        "confidence_after_penalty": 0.3518,
+        "penalty_applied": 0.22,
+        "explanation": "VERIFY FIRST: Imagery score (0.993) and Text urgency (0.004) diverge by 0.988 (> 0.35). Priority 0.596 was discounted by 0.82x to rankScore 0.488. Human verification required before action."
+      },
+      {
+        "rank": 5,
+        "zone_id": "vzg-4862",
+        "mandal_name": "Pendurthi",
+        "imagery_score": 0.242617,
+        "text_score": 0.719938,
+        "delta_imagery_text": 0.477321,
+        "status": "VERIFY FIRST",
+        "priority": 0.431329,
+        "rank_score": 0.35369,
+        "expected_rank_score": 0.35369,
+        "confidence_before_penalty": 0.7932,
+        "confidence_after_penalty": 0.5732,
+        "penalty_applied": 0.22,
+        "explanation": "VERIFY FIRST: Imagery score (0.243) and Text urgency (0.720) diverge by 0.477 (> 0.35). Priority 0.431 was discounted by 0.82x to rankScore 0.354. Human verification required before action."
+      },
+      {
+        "rank": 6,
+        "zone_id": "vzg-4868",
+        "mandal_name": "Pedagantyada",
+        "imagery_score": 0.04966,
+        "text_score": 0.991089,
+        "delta_imagery_text": 0.941429,
+        "status": "VERIFY FIRST",
+        "priority": 0.42553,
+        "rank_score": 0.348935,
+        "expected_rank_score": 0.348935,
+        "confidence_before_penalty": 0.5921,
+        "confidence_after_penalty": 0.372,
+        "penalty_applied": 0.22,
+        "explanation": "VERIFY FIRST: Imagery score (0.050) and Text urgency (0.991) diverge by 0.941 (> 0.35). Priority 0.426 was discounted by 0.82x to rankScore 0.349. Human verification required before action."
+      }
+    ],
+    "judge_injected_disagreement": {
+      "target_zone": "Visakhapatnam (Urban) (vzg-4867)",
+      "injected_report": "area safe water receding roads normal",
+      "before": {
+        "rank": 1,
+        "imagery_score": 1.0,
+        "text_score": 0.991689,
+        "priority": 0.997507,
+        "rank_score": 0.997507,
+        "confidence": 0.95,
+        "status": "CORROBORATED"
+      },
+      "after": {
+        "rank": 3,
+        "imagery_score": 1.0,
+        "text_score": 0.144067,
+        "priority": 0.74322,
+        "rank_score": 0.60944,
+        "confidence": 0.4091,
+        "status": "VERIFY FIRST",
+        "explanation": "VERIFY FIRST: Imagery score (1.000) and Text urgency (0.144) diverge by 0.856 (> 0.35). Priority 0.743 was discounted by 0.82x to rankScore 0.609. Human verification required before action."
+      },
+      "new_rank_1_mandal": "Gajuwaka",
+      "new_rank_1_score": 0.989919,
+      "reranked_order": [
+        "#1 Gajuwaka (0.990)",
+        "#2 Bheemunipatnam (0.798)",
+        "#3 Visakhapatnam (Urban) (0.609)",
+        "#4 Visakhapatnam (Rural) (0.488)"
+      ]
+    }
+  },
+  "test_7_confidence_filter_export": {
+    "cases": [
+      {
+        "case": "filter_70pct",
+        "payload": {
+          "min_confidence": 0.7
+        },
+        "normalized_weights": {
+          "imagery": 0.5,
+          "text": 0.3,
+          "context": 0.2
+        },
+        "ranking_zone_count": 5,
+        "ranking_mandals": [
+          "Visakhapatnam (Urban)",
+          "Gajuwaka",
+          "Bheemunipatnam",
+          "Padmanabham",
+          "Anandapuram"
+        ],
+        "csv_row_count": 5,
+        "geojson_feature_count": 5,
+        "counts_match": true,
+        "geometry_types": [
+          "Polygon",
+          "Polygon",
+          "Polygon",
+          "Polygon",
+          "Polygon"
+        ],
+        "polygon_vertex_counts": [
+          700,
+          583,
+          1441,
+          1267,
+          1044
+        ],
+        "all_real_lgd_polygons": true
+      },
+      {
+        "case": "filter_90pct",
+        "payload": {
+          "min_confidence": 0.9
+        },
+        "normalized_weights": {
+          "imagery": 0.5,
+          "text": 0.3,
+          "context": 0.2
+        },
+        "ranking_zone_count": 2,
+        "ranking_mandals": [
+          "Visakhapatnam (Urban)",
+          "Gajuwaka"
+        ],
+        "csv_row_count": 2,
+        "geojson_feature_count": 2,
+        "counts_match": true,
+        "geometry_types": [
+          "Polygon",
+          "Polygon"
+        ],
+        "polygon_vertex_counts": [
+          700,
+          583
+        ],
+        "all_real_lgd_polygons": true
+      },
+      {
+        "case": "custom_weights_toggle_filter_55pct",
+        "payload": {
+          "weights": {
+            "imagery": 0.6,
+            "text": 0.3,
+            "context": 0.2
+          },
+          "enabled": {
+            "imagery": true,
+            "text": false,
+            "context": true
+          },
+          "min_confidence": 0.55
+        },
+        "normalized_weights": {
+          "imagery": 0.75,
+          "text": 0.0,
+          "context": 0.25
+        },
+        "ranking_zone_count": 7,
+        "ranking_mandals": [
+          "Visakhapatnam (Urban)",
+          "Gajuwaka",
+          "Visakhapatnam (Rural)",
+          "Pendurthi",
+          "Padmanabham",
+          "Anandapuram",
+          "Pedagantyada"
+        ],
+        "csv_row_count": 7,
+        "geojson_feature_count": 7,
+        "counts_match": true,
+        "geometry_types": [
+          "Polygon",
+          "Polygon",
+          "Polygon",
+          "Polygon",
+          "Polygon",
+          "Polygon",
+          "Polygon"
+        ],
+        "polygon_vertex_counts": [
+          700,
+          583,
+          992,
+          466,
+          1267,
+          1044,
+          126
+        ],
+        "all_real_lgd_polygons": true
+      }
+    ]
+  },
+  "test_8_performance_storage": {
+    "repo_data_dir_mb": 7.57,
+    "assessment_data_json_mb": 7.562,
+    "sources_json_bytes": 8700,
+    "model_and_raw_cache_mb": 49.829,
+    "onnx_model_mb": 24.538,
+    "backend_rss_ram_mb": 61.07,
+    "ranking_api_latencies_ms": [
+      124.56,
+      86.25,
+      62.68,
+      90.17,
+      83.23
+    ],
+    "ranking_api_median_ms": 86.25,
+    "frontend_build_ms": 10380,
+    "vite_build_s": 8.68,
+    "backend_fusion_pytest": {
+      "passed": 6,
+      "failed": 0,
+      "duration_ms": 3788
+    },
+    "backend_assessment_pytest": {
+      "passed": 5,
+      "failed": 0
+    },
+    "frontend_vitest": {
+      "files_passed": 14,
+      "tests_passed": 31,
+      "failed": 0,
+      "duration_ms": 11392
+    }
+  }
+}

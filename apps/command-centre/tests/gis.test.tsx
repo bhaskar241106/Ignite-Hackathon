@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { AP_OVERVIEW_VIEWPORT, INITIAL_AND_PLANNED_LAYERS } from '../src/gis/layerRegistry';
 import { LayerControlPanel } from '../src/components/LayerControlPanel';
 import { GeographyInspector } from '../src/components/GeographyInspector';
+import { TrinetraMap } from '../src/components/TrinetraMap';
 
 describe('GIS Layer Registry & Overview', () => {
   it('centers on Andhra Pradesh with valid zoom bounds', () => {
@@ -58,5 +59,17 @@ describe('GeographyInspector', () => {
     expect(screen.getByText(/have not yet been imported/i)).toBeTruthy();
     fireEvent.click(screen.getByText('Reset AP Overview'));
     expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
+  it('automatically switches to 2D Leaflet fallback when WebGL is disabled', () => {
+    render(
+      <TrinetraMap
+        layers={INITIAL_AND_PLANNED_LAYERS}
+        boundaryData={{}}
+      />,
+    );
+    expect(screen.getByTestId('trinetra-map-canvas')).toBeTruthy();
+    expect(screen.getByText(/2D Raster Mode \(WebGL Disabled\)/i)).toBeTruthy();
+    expect(screen.queryByText(/Could not create a WebGL context/i)).toBeNull();
   });
 });

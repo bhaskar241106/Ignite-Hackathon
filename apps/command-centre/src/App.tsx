@@ -8,6 +8,7 @@ import type {
 } from '@trinetra/api-client';
 import { ErrorState } from '@trinetra/shared-ui';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import { useFusionAssessment } from './components/fusion/useFusionAssessment';
 import { ApPreloader } from './components/ApPreloader';
 import { LoginScreen } from './components/LoginScreen';
 import { CommandCentreLayout } from './components/CommandCentreLayout';
@@ -56,6 +57,7 @@ function AuthenticatedCommandCentre() {
   const [focusedIncidentId, setFocusedIncidentId] = useState<string | null>(null);
   const [focusedEvidenceId, setFocusedEvidenceId] = useState<string | null>(null);
   const [pending3DTarget, setPending3DTarget] = useState<FlyTo3DTarget | null>(null);
+  const fusionState = useFusionAssessment();
 
   const loadDashboardData = useCallback(async () => {
     if (!apiClient) return;
@@ -240,6 +242,17 @@ function AuthenticatedCommandCentre() {
             setActiveRoute('evidence-reports');
           }}
           onSelectIncident={(id) => setFocusedIncidentId(id)}
+          fusionSummary={
+            fusionState.ranking?.zones?.[0]
+              ? {
+                  topZoneName: fusionState.ranking.zones[0].mandal_name,
+                  topRankScore: fusionState.ranking.zones[0].rank_score,
+                  disagreementCount: fusionState.ranking.disagreement_count,
+                  totalZones: fusionState.ranking.total_zones,
+                }
+              : null
+          }
+          onOpenFusionSpace={() => setActiveRoute('disaster-intelligence')}
         />
       )}
 
@@ -311,7 +324,9 @@ function AuthenticatedCommandCentre() {
         />
       )}
 
-      {activeRoute === 'ai-assessment' && <AiAssessmentView apiClient={apiClient} user={user} />}
+      {activeRoute === 'ai-assessment' && (
+        <AiAssessmentView apiClient={apiClient} user={user} fusionState={fusionState} />
+      )}
 
       {activeRoute === 'copilot' && (
         <CopilotView
@@ -361,6 +376,7 @@ function AuthenticatedCommandCentre() {
           apiClient={apiClient}
           districts={districts}
           districtBoundaryFc={boundaryData['ap-district-boundaries']}
+          fusionState={fusionState}
         />
       )}
 

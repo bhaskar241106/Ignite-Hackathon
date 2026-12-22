@@ -23,8 +23,11 @@ import type {
   TrinetraApiClient,
 } from '@trinetra/api-client';
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from '@trinetra/shared-ui';
+import { FusionPanel } from './fusion/FusionPanel';
+import type { useFusionAssessment } from './fusion/useFusionAssessment';
 
 type DetailTab = 'overview' | 'evidence' | 'human_review';
+type AssessmentWorkspaceMode = 'ledger' | 'fusion';
 
 function derivePriorityBadge(a: MultimodalAssessmentRecord): { label: string; cls: string } {
   const sev = (a.hazard_severity ?? '').toLowerCase();
@@ -44,10 +47,13 @@ function derivePriorityBadge(a: MultimodalAssessmentRecord): { label: string; cl
 export function AiAssessmentView({
   apiClient,
   user,
+  fusionState,
 }: {
   apiClient: TrinetraApiClient | null;
   user: AuthenticatedUserContext;
+  fusionState?: ReturnType<typeof useFusionAssessment>;
 }) {
+  const [workspaceMode, setWorkspaceMode] = useState<AssessmentWorkspaceMode>('ledger');
   const [config, setConfig] = useState<AssessmentConfigRecord | null>(null);
   const [assessments, setAssessments] = useState<MultimodalAssessmentRecord[]>([]);
   const [selected, setSelected] = useState<MultimodalAssessmentRecord | null>(null);
@@ -239,6 +245,37 @@ export function AiAssessmentView({
           </div>
         )}
       </section>
+
+      {/* Shared Module Switcher: Officer Supabase Ledger vs Live Multimodal Fusion Space */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-black/15 bg-[#FAF5EB] p-1.5 text-xs">
+        <button
+          type="button"
+          onClick={() => setWorkspaceMode('ledger')}
+          className={`rounded-lg px-3 py-1.5 font-semibold transition ${
+            workspaceMode === 'ledger'
+              ? 'border border-[#111111] bg-[#FFE47A] text-[#111111] shadow-[2px_2px_0_#111111]'
+              : 'text-[#514F4B] hover:bg-white hover:text-[#111111]'
+          }`}
+        >
+          Officer Assessment Ledger
+        </button>
+        <button
+          type="button"
+          onClick={() => setWorkspaceMode('fusion')}
+          className={`rounded-lg px-3 py-1.5 font-semibold transition ${
+            workspaceMode === 'fusion'
+              ? 'border border-[#111111] bg-[#FFE47A] text-[#111111] shadow-[2px_2px_0_#111111]'
+              : 'text-[#514F4B] hover:bg-white hover:text-[#111111]'
+          }`}
+        >
+          Multimodal Fusion Engine (50/30/20)
+        </button>
+      </div>
+
+      {workspaceMode === 'fusion' ? (
+        <FusionPanel fusionState={fusionState} compact />
+      ) : (
+        <>
 
       {/* Date, Hazard & Review Status Filters */}
       <section
@@ -812,6 +849,8 @@ export function AiAssessmentView({
           )}
         </aside>
       </div>
+        </>
+      )}
     </div>
   );
 }

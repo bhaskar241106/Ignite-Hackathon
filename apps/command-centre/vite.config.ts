@@ -498,6 +498,17 @@ export default defineConfig(({ mode }) => {
   const groqKeys = serverEnv.GROQ_API_KEYS || serverEnv.TRINETRA_LLM_API_KEYS || serverEnv.GROQ_API_KEY || '';
   const groqModel = serverEnv.TRINETRA_LLM_MODEL || 'openai/gpt-oss-20b';
   const groqBaseUrl = serverEnv.TRINETRA_LLM_BASE_URL || 'https://api.groq.com/openai/v1';
+  const fusionApiUrl = serverEnv.FUSION_API_URL || 'http://127.0.0.1:8000';
+
+  const fusionProxy = {
+    '/api/ranking': { target: fusionApiUrl, changeOrigin: true },
+    '/api/reports': { target: fusionApiUrl, changeOrigin: true },
+    '/api/ablation': { target: fusionApiUrl, changeOrigin: true },
+    '/api/export': { target: fusionApiUrl, changeOrigin: true },
+    '/api/sources': { target: fusionApiUrl, changeOrigin: true },
+    '/api/audit': { target: fusionApiUrl, changeOrigin: true },
+    '/api/health': { target: fusionApiUrl, changeOrigin: true },
+  };
 
   return {
     envDir: '../..',
@@ -509,6 +520,7 @@ export default defineConfig(({ mode }) => {
     ],
     server: {
       proxy: {
+        ...fusionProxy,
         '/bhuvan-wms': {
           target: 'https://bhuvan-vec1.nrsc.gov.in',
           changeOrigin: true,
@@ -518,6 +530,7 @@ export default defineConfig(({ mode }) => {
     },
     preview: {
       proxy: {
+        ...fusionProxy,
         '/bhuvan-wms': {
           target: 'https://bhuvan-vec1.nrsc.gov.in',
           changeOrigin: true,

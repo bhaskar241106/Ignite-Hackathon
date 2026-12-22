@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box, Building2, ExternalLink, Globe2, MapPin, Maximize2, Minimize2, RefreshCw, ShieldAlert, Siren, Warehouse
 } from 'lucide-react';
 import { Incident, User } from '../../types/heroTypes';
 import { isTrustedSameOriginEvent } from '../../utils/originValidation';
 import { AP_DISTRICTS, TacticalFacility3D, matchApDistrict } from '../../utils/apDistricts';
+import { hasWebGLSupport } from '../TrinetraMap';
+import { IntelligenceLeafletMap } from './IntelligenceLeafletMap';
 
 export interface FlyTo3DTarget {
   id?: string;
@@ -85,6 +87,87 @@ export const Hero3DGisView: React.FC<Hero3DGisViewProps> = ({
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const [activeShortcutId, setActiveShortcutId] = useState<string>('root');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [webglAvailable, setWebglAvailable] = useState<boolean>(() => hasWebGLSupport());
+  const [fallbackTargetOverride, setFallbackTargetOverride] = useState<FlyTo3DTarget | null>(null);
+  const [fallbackGeoJson, setFallbackGeoJson] = useState<any>(null);
+
+  useEffect(() => {
+    if (webglAvailable) return;
+    fetch('/gis-3d/data/ap_districts.geojson')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setFallbackGeoJson(data);
+      })
+      .catch(() => {});
+  }, [webglAvailable]);
+
+  const effectiveFallbackTarget = fallbackTargetOverride || pendingFlyTo;
+
+  const fallbackCenter: [number, number] = useMemo(() => {
+    if (effectiveFallbackTarget?.lat != null && effectiveFallbackTarget?.lng != null) {
+      return [effectiveFallbackTarget.lat, effectiveFallbackTarget.lng];
+    }
+    const matched = matchApDistrict(districtName);
+    if (centerLat != null && centerLng != null) return [centerLat, centerLng];
+    if (matched) return [matched.centerLat, matched.centerLng];
+    return [15.9129, 79.74];
+  }, [effectiveFallbackTarget, districtName, centerLat, centerLng]);
+
+  const fallbackZoom = effectiveFallbackTarget ? 13 : districtName ? 9 : 7;
+
+  const fallbackMarkers = useMemo(() => {
+    const out: Array<{
+      id: string;
+      lat: number;
+      lng: number;
+      title: string;
+      subtitle?: string;
+      color: string;
+      radius?: number;
+      onClick?: () => void;
+    }> = [];
+
+    if (effectiveFallbackTarget?.lat != null && effectiveFallbackTarget?.lng != null) {
+      out.push({
+        id: effectiveFallbackTarget.id || 'focus-target',
+        lat: effectiveFallbackTarget.lat,
+        lng: effectiveFallbackTarget.lng,
+        title: effectiveFallbackTarget.name,
+        subtitle: effectiveFallbackTarget.description || effectiveFallbackTarget.districtName || 'Selected Target',
+        color: '#FA500F',
+        radius: 10,
+      });
+    }
+
+    for (const d of AP_DISTRICTS) {
+      out.push({
+        id: d.code,
+        lat: d.centerLat,
+        lng: d.centerLng,
+        title: d.district,
+        subtitle: `Code: ${d.code}`,
+        color: '#FFD02F',
+        radius: 6,
+        onClick: () => {
+          setSelectedLabel(d.district);
+          onDistrictSelectChange?.(d.district);
+        },
+      });
+    }
+
+    for (const f of facilities) {
+      out.push({
+        id: f.id,
+        lat: f.lat,
+        lng: f.lng,
+        title: f.name,
+        subtitle: f.kind,
+        color: f.kind === 'shelter' ? '#10b981' : '#38bdf8',
+        radius: 7,
+      });
+    }
+    return out;
+  }, [effectiveFallbackTarget, facilities, onDistrictSelectChange]);
 
   const handleRetryViewer = React.useCallback(() => {
     setIsReady(false);
@@ -156,7 +239,12 @@ export const Hero3DGisView: React.FC<Hero3DGisViewProps> = ({
         setSlowLoad(false);
       } else if (type === 'HERO_GIS_ERROR') {
         setIsBooting(false);
-        setLoadError(payload?.message || '3D Geospatial engine failed to initialize.');
+        const msg = String(payload?.message || '3D Geospatial engine failed to initialize.');
+        if (/webgl|context/i.test(msg)) {
+          setWebglAvailable(false);
+        } else {
+          setLoadError(msg);
+        }
       } else if (type === 'HERO_3D_ENTITY_SELECTED') {
         if (payload?.name) setSelectedLabel(payload.name);
         if (payload?.id) setActiveShortcutId(String(payload.id));
@@ -227,16 +315,19 @@ export const Hero3DGisView: React.FC<Hero3DGisViewProps> = ({
     }
   }, [isReady, mode, districtName, districtCode, centerLat, centerLng, postTo3DGis, districts]);
 
-  // Trigger camera fly-to + vertical inspection when external pendingFlyTo target updates
+  // Trigger camera fly-to + vertical inspection slightly after state layer initialization finishes
   useEffect(() => {
     if (!isReady || !pendingFlyTo) return;
-    postTo3DGis({
-      type: 'HERO_FLY_TO',
-      payload: {
-        ...pendingFlyTo,
-        inspect: true
-      }
-    });
+    const timer = window.setTimeout(() => {
+      postTo3DGis({
+        type: 'HERO_FLY_TO',
+        payload: {
+          ...pendingFlyTo,
+          inspect: true,
+        },
+      });
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [isReady, pendingFlyTo, postTo3DGis]);
 
   const handleFlyToTarget = (target: FlyTo3DTarget) => {
@@ -341,22 +432,26 @@ export const Hero3DGisView: React.FC<Hero3DGisViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              setSelectedLabel('Raghu Engineering College');
+              const raghuTarget: FlyTo3DTarget = {
+                id: 'raghu-main',
+                name: 'Raghu Engineering College',
+                kind: 'landmark',
+                lat: 17.9936,
+                lng: 83.41677,
+                altitude: 650,
+                levels: 4,
+                description: 'Raghu Engineering College 3D Campus (Dakamarri)',
+              };
+              setSelectedLabel(raghuTarget.name);
               setActiveShortcutId('raghu-college');
-              postTo3DGis({
-                type: 'HERO_FLY_TO',
-                payload: {
-                  id: 'raghu-main',
-                  name: 'Raghu Engineering College',
-                  kind: 'landmark',
-                  lat: 17.9936,
-                  lng: 83.41677,
-                  altitude: 650,
-                  inspect: false,
-                  levels: 4,
-                  description: 'Raghu Engineering College 3D Campus (Dakamarri)',
-                },
-              });
+              if (!webglAvailable) {
+                setFallbackTargetOverride(raghuTarget);
+              } else {
+                postTo3DGis({
+                  type: 'HERO_FLY_TO',
+                  payload: { ...raghuTarget, inspect: false },
+                });
+              }
             }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-[#0788C9] hover:bg-sky-100"
           >
@@ -382,7 +477,15 @@ export const Hero3DGisView: React.FC<Hero3DGisViewProps> = ({
               }`}
             />
             <span>
-              {!isNetworkOnline ? 'Offline' : loadError ? 'Error' : isReady ? 'Live' : 'Initializing...'}
+              {!isNetworkOnline
+                ? 'Offline'
+                : !webglAvailable
+                  ? '2D Fallback'
+                  : loadError
+                    ? 'Error'
+                    : isReady
+                      ? 'Live'
+                      : 'Initializing...'}
             </span>
           </span>
 
@@ -429,8 +532,30 @@ export const Hero3DGisView: React.FC<Hero3DGisViewProps> = ({
         </div>
       </div>
 
-      {/* Cesium 3D viewer (single toolbar above; no shortcut chip bar) */}
+      {/* Cesium 3D viewer (or automatic Satellite Leaflet fallback when WebGL is disabled) */}
       <div className="relative flex-1 w-full min-h-[540px] bg-slate-950 overflow-hidden">
+        {!webglAvailable ? (
+          <>
+            <IntelligenceLeafletMap
+              center={fallbackCenter}
+              zoom={fallbackZoom}
+              baseStyle="satellite"
+              geojsonData={fallbackGeoJson}
+              geojsonStyle={() => ({
+                color: '#FFE47A',
+                weight: 1.5,
+                fillColor: '#FFD02F',
+                fillOpacity: 0.14,
+              })}
+              markers={fallbackMarkers}
+              className="h-full w-full min-h-[540px]"
+            />
+            <div className="pointer-events-none absolute bottom-3 left-3 z-[450] rounded border border-[#111111] bg-[#FFE47A]/95 px-3 py-1 font-mono text-[11px] font-semibold text-[#111111] shadow-[2px_2px_0_#111111]">
+              WebGL Disabled in Browser — Interactive 2D Satellite GIS Active
+            </div>
+          </>
+        ) : (
+        <>
         <iframe
           key={reloadNonce}
           ref={iframeRef}
@@ -519,6 +644,8 @@ export const Hero3DGisView: React.FC<Hero3DGisViewProps> = ({
               </div>
             )}
           </div>
+        )}
+        </>
         )}
       </div>
     </div>
