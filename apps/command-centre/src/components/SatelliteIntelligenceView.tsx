@@ -1,18 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
+  BookOpen,
   Calendar,
   Columns2,
+  Database,
   Download,
   Eye,
   Layers,
   MapPin,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
   Satellite,
   SlidersHorizontal,
 } from 'lucide-react';
 import type {
   AdminUnitRecord,
+  AuthenticatedUserContext,
   FloodExtentResultRecord,
   GeoJsonFeatureCollection,
   SatelliteProcessingRunRecord,
@@ -22,7 +28,16 @@ import type {
 } from '@trinetra/api-client';
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from '@trinetra/shared-ui';
 import { INITIAL_AND_PLANNED_LAYERS } from '../gis/layerRegistry';
+import type { NavRouteId } from '../navigation/routes';
 import { TrinetraMap } from './TrinetraMap';
+import {
+  AcquisitionTimelinePanel,
+  ChangeDetectionPanel,
+  FloodExtentIntelligencePanel,
+  ObservationInspectorPanel,
+  ProcessingAndFloodSummariesPanel,
+  SatelliteQuickActionsPanel,
+} from './satellite/SatellitePanels';
 
 type ComparisonMode =
   | 'before_during'
@@ -103,16 +118,24 @@ export function SatelliteIntelligenceView({
   apiClient,
   districts = [],
   districtBoundaryFc,
+  user,
+  onNavigateRoute,
 }: {
   apiClient: TrinetraApiClient | null;
   districts?: AdminUnitRecord[];
   districtBoundaryFc?: GeoJsonFeatureCollection | undefined;
+  user?: AuthenticatedUserContext | undefined;
+  onNavigateRoute?: ((route: NavRouteId) => void) | undefined;
 }) {
+  const comparisonRef = useRef<HTMLElement>(null);
+
   const [missionFilter, setMissionFilter] = useState<'ALL' | 'Sentinel-1' | 'Sentinel-2'>('ALL');
   const [selectedDistrictName, setSelectedDistrictName] = useState<string>('');
   const [comparisonMode, setComparisonMode] = useState<ComparisonMode>('before_during');
   const [visualMode, setVisualMode] = useState<VisualMode>('side_by_side');
   const [swipePercent, setSwipePercent] = useState<number>(50);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [resetSignal, setResetSignal] = useState(0);
 
   const [products, setProducts] = useState<SatelliteProductRecord[]>([]);
   const [runs, setRuns] = useState<SatelliteProcessingRunRecord[]>([]);
@@ -121,6 +144,8 @@ export function SatelliteIntelligenceView({
   const [selectedProduct, setSelectedProduct] = useState<SatelliteProductRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
+  const [serviceNotice, setServiceNotice] = useState<string | null>(null);
 
   const [showS1Footprints, setShowS1Footprints] = useState(true);
   const [showS2Footprints, setShowS2Footprints] = useState(true);
@@ -168,6 +193,7 @@ export function SatelliteIntelligenceView({
       if (runRes.ok) setRuns(runRes.data);
       if (floodRes.ok) setFloodExtents(floodRes.data);
       if (wcRes.ok) setWaterChanges(wcRes.data);
+      setLastUpdatedAt(new Date().toISOString());
       setLoading(false);
     });
   }, [apiClient, missionFilter]);
@@ -192,7 +218,9 @@ export function SatelliteIntelligenceView({
     [scenesB, obsB.selectedId],
   );
 
-  const buildMapBoundaryData = (sceneFilter?: SatelliteProductRecord | null): Record<string, GeoJsonFeatureCollection> => {
+  const buildMapBoundaryData = (
+    sceneFilter?: SatelliteProductRecord | null,
+  ): Record<string, GeoJsonFeatureCollection> => {
     const targetProducts = sceneFilter ? [sceneFilter] : products;
     return {
       'ap-state-boundary': {
@@ -247,8 +275,16 @@ export function SatelliteIntelligenceView({
     (activeSceneA?.mission === 'Sentinel-2' && (activeSceneA.cloud_cover_pct ?? 0) > 30) ||
     (activeSceneB?.mission === 'Sentinel-2' && (activeSceneB.cloud_cover_pct ?? 0) > 30);
 
+  const completedRunsCount = useMemo(
+    () => runs.filter((r) => r.status === 'completed').length,
+    [runs],
+  );
+  const processedProductsCount = floodExtents.length + waterChanges.length;
+  const canRunProcessing = user ? user.primaryRole !== 'observer' : false;
+
   const handleExportCsv = () => {
-    const header = 'product_identifier,mission,product_type,acquisition_time,cloud_cover_pct,spatial_resolution_m,source_name,status';
+    const header =
+      'product_identifier,mission,product_type,acquisition_time,cloud_cover_pct,spatial_resolution_m,source_name,status';
     const rows = products.map((p) =>
       [
         p.product_identifier,
@@ -261,7 +297,11 @@ export function SatelliteIntelligenceView({
         p.status,
       ].join(','),
     );
-    downloadBlob('trinetra-satellite-catalogue.csv', [header, ...rows].join('\n'), 'text/csv;charset=utf-8;');
+    downloadBlob(
+      'trinetra-satellite-catalogue.csv',
+      [header, ...rows].join('\n'),
+      'text/csv;charset=utf-8;',
+    );
   };
 
   const handleExportGeoJson = () => {
@@ -278,7 +318,11 @@ export function SatelliteIntelligenceView({
         },
       })),
     };
-    downloadBlob('trinetra-flood-extents.geojson', JSON.stringify(fc, null, 2), 'application/geo+json');
+    downloadBlob(
+      'trinetra-flood-extents.geojson',
+      JSON.stringify(fc, null, 2),
+      'application/geo+json',
+    );
   };
 
   const renderObsSelector = (
@@ -289,8 +333,8 @@ export function SatelliteIntelligenceView({
     scenes: SatelliteProductRecord[],
     activeScene: SatelliteProductRecord | null,
   ) => (
-    <div className="rounded-xl border border-[#DFE7F0] bg-[#F5F8FC]/60 p-3.5 text-xs">
-      <div className="mb-2.5 flex items-center justify-between">
+    <div className="rounded-xl border border-[#DFE7F0] bg-[#F5F8FC]/60 p-3 text-xs">
+      <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-2 font-semibold text-[#17243A]">
           <span className={`h-2.5 w-2.5 rounded-full ${badgeColor}`} />
           {title}
@@ -305,7 +349,11 @@ export function SatelliteIntelligenceView({
           aria-label={`${title} mission`}
           value={filter.mission}
           onChange={(e) =>
-            setFilter({ ...filter, mission: e.target.value as ObservationFilter['mission'], selectedId: '' })
+            setFilter({
+              ...filter,
+              mission: e.target.value as ObservationFilter['mission'],
+              selectedId: '',
+            })
           }
           className="rounded-lg border border-[#DFE7F0] bg-white px-2 py-1.5 text-[11px] text-[#17243A]"
         >
@@ -357,11 +405,11 @@ export function SatelliteIntelligenceView({
       </div>
 
       {scenes.length === 0 ? (
-        <div className="mt-2.5 rounded-lg border border-[#FCD34D] bg-[#FEF6E8] px-3 py-2 text-[11px] text-[#92400E]">
-          No suitable satellite observation found for this period. Select another acquisition date.
+        <div className="mt-2 rounded-lg border border-[#FCD34D] bg-[#FEF6E8] px-3 py-1.5 text-[11px] text-[#92400E]">
+          No suitable satellite observation found for this period.
         </div>
       ) : (
-        <div className="mt-2.5 space-y-2">
+        <div className="mt-2 space-y-1.5">
           <select
             aria-label={`${title} scene`}
             value={activeScene?.id ?? ''}
@@ -370,8 +418,8 @@ export function SatelliteIntelligenceView({
           >
             {scenes.map((s) => (
               <option key={s.id} value={s.id}>
-                {new Date(s.acquisition_time).toISOString().slice(0, 10)} • {s.mission} ({s.product_type}) —{' '}
-                {s.product_identifier}
+                {new Date(s.acquisition_time).toISOString().slice(0, 10)} • {s.mission} (
+                {s.product_type}) — {s.product_identifier}
               </option>
             ))}
           </select>
@@ -384,7 +432,9 @@ export function SatelliteIntelligenceView({
               </span>
               <span>
                 <strong className="text-[#17243A]">Cloud:</strong>{' '}
-                {activeScene.cloud_cover_pct != null ? `${activeScene.cloud_cover_pct}%` : 'N/A (SAR)'}
+                {activeScene.cloud_cover_pct != null
+                  ? `${activeScene.cloud_cover_pct}%`
+                  : 'N/A (SAR)'}
               </span>
               <span>
                 <strong className="text-[#17243A]">Res:</strong>{' '}
@@ -399,78 +449,220 @@ export function SatelliteIntelligenceView({
 
   return (
     <div className="space-y-4">
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
-        <div>
-          <h2 className="flex items-center gap-2 text-[16px] font-semibold text-[#17243A]">
-            <Satellite className="h-4.5 w-4.5 text-[#1769E0]" />
-            <span>Satellite Intelligence (Sentinel-1 SAR & Sentinel-2 Optical)</span>
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[#64748B]">
-            Observations show actual acquisition dates and candidate water masks—never presented as live imagery or confirmed building damage.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {districts.length > 0 && (
-            <select
-              aria-label="Filter comparison by district"
-              value={selectedDistrictName}
-              onChange={(e) => setSelectedDistrictName(e.target.value)}
-              className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1.5 text-[12px] text-[#17243A]"
-            >
-              <option value="">All Andhra Pradesh</option>
-              {districts.map((d) => (
-                <option key={d.id} value={d.name}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <select
-            aria-label="Filter by satellite mission"
-            value={missionFilter}
-            onChange={(e) => setMissionFilter(e.target.value as 'ALL' | 'Sentinel-1' | 'Sentinel-2')}
-            className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1.5 text-[12px] text-[#17243A]"
-          >
-            <option value="ALL">All Missions</option>
-            <option value="Sentinel-1">Sentinel-1 (SAR)</option>
-            <option value="Sentinel-2">Sentinel-2 (Optical)</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={products.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#17243A] hover:bg-[#F5F8FC] disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5 text-[#1769E0]" />
-            <span>CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportGeoJson}
-            disabled={floodExtents.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#17243A] hover:bg-[#F5F8FC] disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5 text-[#159B68]" />
-            <span>GeoJSON</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Date-to-Date Comparison Studio */}
+      {/* Section 4: Top-Level Satellite Statistics (5 compact cards) */}
       <section
-        aria-label="Satellite Date-to-Date Comparison Studio"
+        aria-label="Satellite Intelligence Statistics"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+      >
+        <div className="flex items-start gap-3 rounded-xl border border-[#DFE7F0] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EBF3FE] text-[#1769E0]">
+            <Satellite className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[12px] font-medium text-[#64748B]">Satellite Observations</p>
+            <p className="mt-1 text-[24px] leading-none font-bold text-[#17243A] tabular-nums">
+              {loading ? '...' : products.length}
+            </p>
+            <p className="mt-1.5 truncate text-[11px] text-[#64748B]">This Period</p>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-3 rounded-xl border border-[#DFE7F0] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F3EFFE] text-[#6D4AFF]">
+            <Layers className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[12px] font-medium text-[#64748B]">Processed Products</p>
+            <p className="mt-1 text-[24px] leading-none font-bold text-[#17243A] tabular-nums">
+              {loading ? '...' : processedProductsCount}
+            </p>
+            <p className="mt-1.5 truncate text-[11px] text-[#64748B]">Change / Flood / Mask</p>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-3 rounded-xl border border-[#DFE7F0] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F5F8FC] text-[#1769E0]">
+            <SlidersHorizontal className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[12px] font-medium text-[#64748B]">Processing Runs</p>
+            <p className="mt-1 text-[24px] leading-none font-bold text-[#17243A] tabular-nums">
+              {loading ? '...' : runs.length}
+            </p>
+            <p className="mt-1.5 truncate text-[11px] text-[#64748B]">
+              Completed: {completedRunsCount}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-3 rounded-xl border border-[#DFE7F0] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EAF7F1] text-[#159B68]">
+            <MapPin className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[12px] font-medium text-[#64748B]">AOI Coverage</p>
+            <p className="mt-1 truncate text-[16px] leading-tight font-bold text-[#17243A]">
+              {selectedDistrictName || 'Andhra Pradesh'}
+            </p>
+            <p className="mt-1.5 truncate text-[11px] font-medium text-[#159B68]">
+              {selectedDistrictName ? 'District Level' : 'State Level'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-3 rounded-xl border border-[#DFE7F0] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FEF6E8] text-[#E9A23B]">
+            <Calendar className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[12px] font-medium text-[#64748B]">Last Update</p>
+            <p className="mt-1 truncate text-[14px] leading-tight font-bold text-[#17243A]">
+              {lastUpdatedAt
+                ? new Date(lastUpdatedAt).toLocaleString(undefined, {
+                    day: '2-digit',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                : 'Syncing...'}
+            </p>
+            <p className="mt-1.5 truncate text-[11px] font-medium text-[#159B68]">
+              {error ? 'Feed Error' : loading ? 'Loading...' : 'System Ready'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 5: Satellite Observation Selection Header + Observation A & B */}
+      <section
+        aria-label="Satellite Observation Selection"
         className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)]"
       >
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-[16px] font-semibold text-[#17243A]">
+              <Satellite className="h-4.5 w-4.5 text-[#1769E0]" />
+              <span>Satellite Intelligence (Sentinel-1 SAR & Sentinel-2 Optical)</span>
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#64748B]">
+              Compare multi-temporal satellite observations, detect changes, and analyse candidate flood extent for Andhra Pradesh.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {districts.length > 0 && (
+              <select
+                aria-label="Filter comparison by district"
+                value={selectedDistrictName}
+                onChange={(e) => setSelectedDistrictName(e.target.value)}
+                className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1.5 text-[12px] text-[#17243A]"
+              >
+                <option value="">All Andhra Pradesh</option>
+                {districts.map((d) => (
+                  <option key={d.id} value={d.name}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <select
+              aria-label="Filter by satellite mission"
+              value={missionFilter}
+              onChange={(e) =>
+                setMissionFilter(e.target.value as 'ALL' | 'Sentinel-1' | 'Sentinel-2')
+              }
+              className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1.5 text-[12px] text-[#17243A]"
+            >
+              <option value="ALL">All Missions</option>
+              <option value="Sentinel-1">Sentinel-1 (SAR)</option>
+              <option value="Sentinel-2">Sentinel-2 (Optical)</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() =>
+                setServiceNotice(
+                  'Sentinel-1 SAR (GRD) and Sentinel-2 L2A (NDWI/MNDWI) documentation is maintained in docs/DATA_SOURCES.md.',
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#17243A] hover:bg-[#F5F8FC]"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[#1769E0]" />
+              <span>Documentation</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigateRoute?.('geographical-intelligence')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#17243A] hover:bg-[#F5F8FC]"
+            >
+              <Database className="h-3.5 w-3.5 text-[#1769E0]" />
+              <span>Data Sources</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[1fr_auto_1fr]">
+          {renderObsSelector(
+            'Observation A (Baseline / Pre-Event)',
+            'bg-[#1769E0]',
+            obsA,
+            setObsA,
+            scenesA,
+            activeSceneA,
+          )}
+
+          <button
+            type="button"
+            aria-label="Swap Observation A and Observation B"
+            onClick={() => {
+              const prevA = obsA;
+              setObsA(obsB);
+              setObsB(prevA);
+            }}
+            className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] text-[#64748B] hover:bg-[#EBF3FE] hover:text-[#1769E0]"
+          >
+            <ArrowLeftRight className="h-4 w-4" />
+          </button>
+
+          {renderObsSelector(
+            'Observation B (Comparison / Post-Event)',
+            'bg-[#159B68]',
+            obsB,
+            setObsB,
+            scenesB,
+            activeSceneB,
+          )}
+        </div>
+
+        {hasCloudWarning && (
+          <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#FCD34D] bg-[#FEF6E8] px-3 py-2 text-[12px] text-[#92400E]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#E9A23B]" />
+            <span>
+              <strong>Evidence Disagreement / Quality Advisory:</strong> Selected optical Sentinel-2
+              scene exceeds 30% cloud cover. Cross-check with Sentinel-1 SAR or verified field
+              reports before confirming inundation.
+            </span>
+          </div>
+        )}
+      </section>
+
+      {/* Sections 6 & 7: Comparison Studio (Full-width primary workspace with untouched TrinetraMap instances) */}
+      <section
+        ref={comparisonRef}
+        aria-label="Comparison Studio Synchronized Satellite View"
+        className={
+          isFullscreen
+            ? 'fixed inset-4 z-50 flex flex-col overflow-hidden rounded-xl border border-[#DFE7F0] bg-white shadow-2xl'
+            : 'overflow-hidden rounded-xl border border-[#DFE7F0] bg-white shadow-[0_1px_2px_rgba(23,36,58,0.04)]'
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE7F0] px-4 py-3 text-xs">
           <div className="flex items-center gap-2">
-            <ArrowLeftRight className="h-4 w-4 text-[#1769E0]" />
+            <MapPin className="h-4 w-4 text-[#1769E0]" />
             <h3 className="text-[15px] font-semibold text-[#17243A]">
-              Comparison Studio (Date-to-Date Satellite Engine)
+              Comparison Studio (Synchronized Satellite View)
             </h3>
           </div>
 
@@ -479,7 +671,7 @@ export function SatelliteIntelligenceView({
               aria-label="Comparison mode"
               value={comparisonMode}
               onChange={(e) => setComparisonMode(e.target.value as ComparisonMode)}
-              className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1 text-[12px] font-medium text-[#17243A]"
+              className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1 text-[11px] font-medium text-[#17243A]"
             >
               {COMPARISON_MODES.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -505,9 +697,7 @@ export function SatelliteIntelligenceView({
                     type="button"
                     onClick={() => setVisualMode(vm.id)}
                     className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors ${
-                      active
-                        ? 'bg-[#1769E0] text-white'
-                        : 'text-[#64748B] hover:text-[#17243A]'
+                      active ? 'bg-[#1769E0] text-white' : 'text-[#64748B] hover:text-[#17243A]'
                     }`}
                   >
                     <Icon className="h-3 w-3" />
@@ -519,296 +709,353 @@ export function SatelliteIntelligenceView({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {renderObsSelector(
-            'Observation A (Baseline / Pre-Event)',
-            'bg-[#1769E0]',
-            obsA,
-            setObsA,
-            scenesA,
-            activeSceneA,
-          )}
-          {renderObsSelector(
-            'Observation B (Comparison / Post-Event)',
-            'bg-[#159B68]',
-            obsB,
-            setObsB,
-            scenesB,
-            activeSceneB,
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF2F7] bg-[#F5F8FC]/60 px-4 py-2 text-[11px] text-[#17243A]">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={showS1Footprints}
+                onChange={(e) => setShowS1Footprints(e.target.checked)}
+                className="accent-[#1769E0]"
+              />
+              Sentinel-1
+            </label>
+            <label className="flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={showS2Footprints}
+                onChange={(e) => setShowS2Footprints(e.target.checked)}
+                className="accent-[#1769E0]"
+              />
+              Sentinel-2
+            </label>
+            <label className="flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={showFloodPolygons}
+                onChange={(e) => setShowFloodPolygons(e.target.checked)}
+                className="accent-[#1769E0]"
+              />
+              Candidate Inundation
+            </label>
+          </div>
+          <span className="text-[#64748B]">
+            AOI: <strong className="text-[#17243A]">{selectedDistrictName || 'Andhra Pradesh'}</strong>
+          </span>
         </div>
 
-        {hasCloudWarning && (
-          <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#FCD34D] bg-[#FEF6E8] px-3 py-2 text-[12px] text-[#92400E]">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#E9A23B]" />
-            <span>
-              <strong>Evidence Disagreement / Quality Advisory:</strong> Selected optical Sentinel-2 scene exceeds 30% cloud cover. Cross-check with Sentinel-1 SAR or verified field reports before confirming inundation.
-            </span>
+        {/* Protected TrinetraMap instances — container height/width expanded without touching map code */}
+        {visualMode === 'side_by_side' ? (
+          <div
+            className={`grid grid-cols-1 divide-y divide-[#DFE7F0] md:grid-cols-2 md:divide-x md:divide-y-0 ${
+              isFullscreen ? 'flex-1' : 'h-[480px] lg:h-[540px]'
+            }`}
+          >
+            <div className="relative h-full">
+              <div className="pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-[#BFDBFE] bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1769E0] shadow-sm">
+                Obs A:{' '}
+                {activeSceneA
+                  ? new Date(activeSceneA.acquisition_time).toISOString().slice(0, 10)
+                  : 'No scene'}
+              </div>
+              <TrinetraMap
+                layers={INITIAL_AND_PLANNED_LAYERS}
+                boundaryData={boundaryDataA}
+                selectedDistrictName={selectedDistrictName || null}
+                resetSignal={resetSignal}
+                flyToOnMarkerClick={false}
+              />
+            </div>
+            <div className="relative h-full">
+              <div className="pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-[#BCE8D4] bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#159B68] shadow-sm">
+                Obs B:{' '}
+                {activeSceneB
+                  ? new Date(activeSceneB.acquisition_time).toISOString().slice(0, 10)
+                  : 'No scene'}
+              </div>
+              <TrinetraMap
+                layers={INITIAL_AND_PLANNED_LAYERS}
+                boundaryData={boundaryDataB}
+                selectedDistrictName={selectedDistrictName || null}
+                resetSignal={resetSignal}
+                flyToOnMarkerClick={false}
+              />
+            </div>
+          </div>
+        ) : visualMode === 'swipe' ? (
+          <div
+            className={`relative w-full overflow-hidden ${
+              isFullscreen ? 'flex-1' : 'h-[480px] lg:h-[540px]'
+            }`}
+          >
+            <div className="absolute inset-0">
+              <TrinetraMap
+                layers={INITIAL_AND_PLANNED_LAYERS}
+                boundaryData={boundaryDataB}
+                selectedDistrictName={selectedDistrictName || null}
+                resetSignal={resetSignal}
+                flyToOnMarkerClick={false}
+              />
+            </div>
+            <div
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+              style={{ clipPath: `inset(0 ${100 - swipePercent}% 0 0)` }}
+            >
+              <TrinetraMap
+                layers={INITIAL_AND_PLANNED_LAYERS}
+                boundaryData={boundaryDataA}
+                selectedDistrictName={selectedDistrictName || null}
+                resetSignal={resetSignal}
+                flyToOnMarkerClick={false}
+              />
+            </div>
+            <div
+              className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-[#1769E0]"
+              style={{ left: `${swipePercent}%` }}
+            />
+            <div className="pointer-events-none absolute top-2 left-2 z-20 rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1769E0] shadow-sm">
+              Obs A:{' '}
+              {activeSceneA
+                ? new Date(activeSceneA.acquisition_time).toISOString().slice(0, 10)
+                : 'None'}
+            </div>
+            <div className="pointer-events-none absolute top-2 right-2 z-20 rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#159B68] shadow-sm">
+              Obs B:{' '}
+              {activeSceneB
+                ? new Date(activeSceneB.acquisition_time).toISOString().slice(0, 10)
+                : 'None'}
+            </div>
+            <div className="absolute inset-x-4 bottom-3 z-20 flex items-center gap-3 rounded-lg border border-[#DFE7F0] bg-white/95 px-3 py-1.5 text-[11px] text-[#17243A] shadow-sm">
+              <span>Swipe A / B</span>
+              <input
+                type="range"
+                aria-label="Swipe comparison slider"
+                min={0}
+                max={100}
+                value={swipePercent}
+                onChange={(e) => setSwipePercent(Number(e.target.value))}
+                className="flex-1 accent-[#1769E0]"
+              />
+              <span className="tabular-nums">{swipePercent}%</span>
+            </div>
+          </div>
+        ) : (
+          <div className={isFullscreen ? 'flex-1' : 'h-[480px] lg:h-[540px]'}>
+            <TrinetraMap
+              layers={INITIAL_AND_PLANNED_LAYERS}
+              boundaryData={boundaryData}
+              selectedDistrictName={selectedDistrictName || null}
+              resetSignal={resetSignal}
+              flyToOnMarkerClick={false}
+            />
           </div>
         )}
+
+        {/* Synchronized View Footer Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DFE7F0] bg-[#F5F8FC]/60 px-4 py-2 text-[11px] text-[#64748B]">
+          <span>
+            <strong className="text-[#17243A]">Synchronized View:</strong> Observation A and
+            Observation B share AOI boundaries and reset controls.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsFullscreen((f) => !f)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-1 font-medium text-[#17243A] hover:bg-[#EBF3FE]"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5 text-[#1769E0]" />
+                  <span>Exit Full Screen</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3.5 w-3.5 text-[#1769E0]" />
+                  <span>Full Screen</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setResetSignal((n) => n + 1)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-1 font-medium text-[#17243A] hover:bg-[#EBF3FE]"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-[#1769E0]" />
+              <span>Reset View</span>
+            </button>
+          </div>
+        </div>
       </section>
 
-      {/* Main Map + Inspector Workspace */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="space-y-4 xl:col-span-8">
-          <div className="overflow-hidden rounded-xl border border-[#DFE7F0] bg-white shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE7F0] px-4 py-2.5 text-xs">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-[#1769E0]" />
-                <span className="font-semibold text-[#17243A]">
-                  {visualMode === 'side_by_side'
-                    ? 'Synchronized Side-by-Side Comparison'
-                    : visualMode === 'swipe'
-                      ? 'Interactive Swipe Comparison'
-                      : 'Satellite Footprints & Candidate Flood Extent'}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#17243A]">
-                <label className="flex cursor-pointer items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={showS1Footprints}
-                    onChange={(e) => setShowS1Footprints(e.target.checked)}
-                    className="accent-[#1769E0]"
-                  />
-                  Sentinel-1
-                </label>
-                <label className="flex cursor-pointer items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={showS2Footprints}
-                    onChange={(e) => setShowS2Footprints(e.target.checked)}
-                    className="accent-[#1769E0]"
-                  />
-                  Sentinel-2
-                </label>
-                <label className="flex cursor-pointer items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={showFloodPolygons}
-                    onChange={(e) => setShowFloodPolygons(e.target.checked)}
-                    className="accent-[#1769E0]"
-                  />
-                  Candidate Inundation
-                </label>
-              </div>
-            </div>
-            {visualMode === 'side_by_side' ? (
-              <div className="grid h-[400px] grid-cols-1 divide-y divide-[#DFE7F0] md:grid-cols-2 md:divide-x md:divide-y-0">
-                <div className="relative h-full">
-                  <div className="pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-[#BFDBFE] bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1769E0] shadow-sm">
-                    Obs A: {activeSceneA ? new Date(activeSceneA.acquisition_time).toISOString().slice(0, 10) : 'No scene'}
-                  </div>
-                  <TrinetraMap
-                    layers={INITIAL_AND_PLANNED_LAYERS}
-                    boundaryData={boundaryDataA}
-                    selectedDistrictName={selectedDistrictName || null}
-                    flyToOnMarkerClick={false}
-                  />
-                </div>
-                <div className="relative h-full">
-                  <div className="pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-[#BCE8D4] bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#159B68] shadow-sm">
-                    Obs B: {activeSceneB ? new Date(activeSceneB.acquisition_time).toISOString().slice(0, 10) : 'No scene'}
-                  </div>
-                  <TrinetraMap
-                    layers={INITIAL_AND_PLANNED_LAYERS}
-                    boundaryData={boundaryDataB}
-                    selectedDistrictName={selectedDistrictName || null}
-                    flyToOnMarkerClick={false}
-                  />
-                </div>
-              </div>
-            ) : visualMode === 'swipe' ? (
-              <div className="relative h-[400px] w-full overflow-hidden">
-                <div className="absolute inset-0">
-                  <TrinetraMap
-                    layers={INITIAL_AND_PLANNED_LAYERS}
-                    boundaryData={boundaryDataB}
-                    selectedDistrictName={selectedDistrictName || null}
-                    flyToOnMarkerClick={false}
-                  />
-                </div>
-                <div
-                  className="pointer-events-none absolute inset-0 overflow-hidden"
-                  style={{ clipPath: `inset(0 ${100 - swipePercent}% 0 0)` }}
-                >
-                  <TrinetraMap
-                    layers={INITIAL_AND_PLANNED_LAYERS}
-                    boundaryData={boundaryDataA}
-                    selectedDistrictName={selectedDistrictName || null}
-                    flyToOnMarkerClick={false}
-                  />
-                </div>
-                <div
-                  className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-[#1769E0]"
-                  style={{ left: `${swipePercent}%` }}
-                />
-                <div className="pointer-events-none absolute top-2 left-2 z-20 rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1769E0] shadow-sm">
-                  Obs A: {activeSceneA ? new Date(activeSceneA.acquisition_time).toISOString().slice(0, 10) : 'None'}
-                </div>
-                <div className="pointer-events-none absolute top-2 right-2 z-20 rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#159B68] shadow-sm">
-                  Obs B: {activeSceneB ? new Date(activeSceneB.acquisition_time).toISOString().slice(0, 10) : 'None'}
-                </div>
-                <div className="absolute inset-x-0 bottom-3 z-30 flex justify-center px-6">
-                  <div className="flex w-full max-w-md items-center gap-3 rounded-full border border-[#DFE7F0] bg-white/95 px-4 py-1.5 shadow-md">
-                    <span className="text-[11px] font-semibold text-[#1769E0]">A</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={swipePercent}
-                      onChange={(e) => setSwipePercent(Number(e.target.value))}
-                      aria-label="Comparison swipe slider"
-                      className="w-full accent-[#1769E0]"
-                    />
-                    <span className="text-[11px] font-semibold text-[#159B68]">B</span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="h-[400px]">
-                <TrinetraMap
-                  layers={INITIAL_AND_PLANNED_LAYERS}
-                  boundaryData={boundaryData}
-                  selectedDistrictName={selectedDistrictName || null}
-                  flyToOnMarkerClick={false}
-                />
-              </div>
-            )}
-          </div>
+      {serviceNotice && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-xl border border-[#BFDBFE] bg-[#EBF3FE] px-4 py-2.5 text-xs text-[#17243A]"
+        >
+          <span>{serviceNotice}</span>
+          <button
+            type="button"
+            onClick={() => setServiceNotice(null)}
+            className="shrink-0 font-semibold text-[#1769E0] hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
-          {/* Satellite Observation Catalogue */}
-          <section className="rounded-xl border border-[#DFE7F0] bg-white p-4 text-xs shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
-            <div className="mb-2.5 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[#17243A]">
+      {/* Sections 8 & 9: Observation Inspector + Change Detection Analysis */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ObservationInspectorPanel
+          selectedProduct={selectedProduct}
+          runsCount={runs.length}
+          selectedDistrictName={selectedDistrictName}
+        />
+        <ChangeDetectionPanel
+          waterChanges={waterChanges}
+          activeSceneA={activeSceneA}
+          activeSceneB={activeSceneB}
+          canRunProcessing={canRunProcessing}
+          onRequestNotice={setServiceNotice}
+        />
+      </div>
+
+      {/* Section 10: Flood Extent Intelligence */}
+      <FloodExtentIntelligencePanel
+        floodExtents={floodExtents}
+        runs={runs}
+        canRunProcessing={canRunProcessing}
+        onRequestNotice={setServiceNotice}
+      />
+
+      {/* Sections 11 & 12: Satellite Observation Catalogue + Processing Runs & Flood Summaries */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <section
+          aria-label="Satellite Observation Catalogue"
+          className="rounded-xl border border-[#DFE7F0] bg-white p-4 text-xs shadow-[0_1px_2px_rgba(23,36,58,0.04)] xl:col-span-7"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#17243A]">
                 <Calendar className="h-4 w-4 text-[#1769E0]" />
                 <span>Satellite Observation Catalogue (Chronological)</span>
               </h3>
-              <span className="text-[11px] text-[#64748B]">{products.length} acquisitions</span>
+              <p className="mt-0.5 text-[12px] text-[#64748B]">
+                All available Sentinel-1 / Sentinel-2 acquisitions for the selected region.
+              </p>
             </div>
-            {loading && <LoadingState message="Loading satellite products..." />}
-            {error && <ErrorState message={error} />}
-            {!loading && !error && products.length === 0 && (
-              <EmptyState
-                title="No satellite products catalogued"
-                description="No Sentinel-1 or Sentinel-2 products have been discovered or processed in satellite_products yet."
-              />
-            )}
-            {!loading && !error && products.length > 0 && (
-              <ul className="divide-y divide-[#DFE7F0]">
-                {products.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProduct(p)}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-[#F5F8FC] ${
-                        selectedProduct?.id === p.id ? 'bg-[#EBF3FE]' : ''
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-[#64748B]">{products.length} acquisitions</span>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={products.length === 0}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#17243A] hover:bg-[#F5F8FC] disabled:opacity-50"
+              >
+                <Download className="h-3 w-3 text-[#1769E0]" />
+                <span>CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportGeoJson}
+                disabled={floodExtents.length === 0}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#17243A] hover:bg-[#F5F8FC] disabled:opacity-50"
+              >
+                <Download className="h-3 w-3 text-[#159B68]" />
+                <span>GeoJSON</span>
+              </button>
+            </div>
+          </div>
+
+          {loading && <LoadingState message="Loading satellite products..." />}
+          {error && <ErrorState message={error} />}
+          {!loading && !error && products.length === 0 && (
+            <EmptyState
+              title="No satellite products found"
+              description="No Sentinel-1 or Sentinel-2 products have been discovered or processed yet."
+            />
+          )}
+          {!loading && !error && products.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#DFE7F0] text-[11px] font-semibold text-[#64748B]">
+                    <th className="py-2 pr-2">Identifier</th>
+                    <th className="px-2 py-2">Acquisition Date</th>
+                    <th className="px-2 py-2">Mission</th>
+                    <th className="px-2 py-2">Cloud</th>
+                    <th className="px-2 py-2">Status</th>
+                    <th className="py-2 pl-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EEF2F7]">
+                  {products.map((p) => (
+                    <tr
+                      key={p.id}
+                      className={`hover:bg-[#F5F8FC] ${
+                        selectedProduct?.id === p.id ? 'bg-[#EBF3FE]/70' : ''
                       }`}
                     >
-                      <div>
-                        <p className="font-medium text-[#17243A]">{p.product_identifier}</p>
-                        <p className="text-[11px] text-[#64748B]">
-                          {p.mission} ({p.product_type}) • Acquired:{' '}
-                          {new Date(p.acquisition_time).toLocaleString()}
-                          {p.cloud_cover_pct != null ? ` • Cloud: ${p.cloud_cover_pct}%` : ''}
-                        </p>
-                      </div>
-                      <StatusBadge status={p.status} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                      <td className="py-2 pr-2 font-medium text-[#17243A]">
+                        {p.product_identifier}
+                      </td>
+                      <td className="px-2 py-2 text-[#64748B]">
+                        {new Date(p.acquisition_time).toLocaleDateString()}
+                      </td>
+                      <td className="px-2 py-2 text-[#17243A]">
+                        {p.mission} ({p.product_type})
+                      </td>
+                      <td className="px-2 py-2 text-[#64748B]">
+                        {p.cloud_cover_pct != null ? `${p.cloud_cover_pct}%` : 'N/A'}
+                      </td>
+                      <td className="px-2 py-2">
+                        <StatusBadge status={p.status} />
+                      </td>
+                      <td className="py-2 pl-2 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProduct(p)}
+                          className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#1769E0] hover:bg-[#EBF3FE]"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <div className="xl:col-span-5">
+          <ProcessingAndFloodSummariesPanel
+            runs={runs}
+            floodExtents={floodExtents}
+            waterChanges={waterChanges}
+          />
         </div>
+      </div>
 
-        {/* Right Inspector & Processing Column */}
-        <aside className="space-y-4 text-xs xl:col-span-4">
-          <section className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
-            <h3 className="text-[14px] font-semibold text-[#17243A]">Observation Inspector</h3>
-            {!selectedProduct ? (
-              <div className="mt-2.5">
-                <EmptyState
-                  title="No observation selected"
-                  description="Select a Sentinel-1 or Sentinel-2 product to inspect acquisition metadata, cloud cover, and processing status."
-                />
-              </div>
-            ) : (
-              <dl className="mt-3 space-y-2 text-[12px]">
-                <div className="flex justify-between">
-                  <dt className="text-[#64748B]">Mission</dt>
-                  <dd className="font-medium text-[#17243A]">{selectedProduct.mission}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-[#64748B]">Acquisition Date</dt>
-                  <dd className="font-medium text-[#17243A]">
-                    {new Date(selectedProduct.acquisition_time).toLocaleString()}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-[#64748B]">Source</dt>
-                  <dd className="font-medium text-[#17243A]">{selectedProduct.source_name}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-[#64748B]">Resolution</dt>
-                  <dd className="font-medium text-[#17243A]">
-                    {selectedProduct.spatial_resolution_m
-                      ? `${selectedProduct.spatial_resolution_m} m`
-                      : 'N/A'}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-[#64748B]">Cloud Coverage</dt>
-                  <dd className="font-medium text-[#17243A]">
-                    {selectedProduct.cloud_cover_pct != null
-                      ? `${selectedProduct.cloud_cover_pct}%`
-                      : 'N/A (SAR)'}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-[#64748B]">Status</dt>
-                  <dd className="font-semibold text-[#1769E0] uppercase">{selectedProduct.status}</dd>
-                </div>
-              </dl>
-            )}
-          </section>
-
-          <section className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
-            <h3 className="text-[14px] font-semibold text-[#17243A]">
-              Processing Runs ({runs.length}) & Flood Summaries ({floodExtents.length})
-            </h3>
-            {runs.length === 0 && waterChanges.length === 0 ? (
-              <p className="mt-2 text-[12px] text-[#64748B]">
-                No satellite flood-processing runs have been executed yet. Raster tile rendering requires COG/tile server configuration.
-              </p>
-            ) : (
-              <ul className="mt-2.5 space-y-2 text-[11px]">
-                {floodExtents.map((f) => (
-                  <li key={f.id} className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] p-2.5">
-                    <p className="font-semibold text-[#17243A]">
-                      {f.water_class.replace(/_/g, ' ')} — {f.area_sq_km} sq km
-                    </p>
-                    <p className="text-[#64748B]">
-                      Observed: {new Date(f.observation_date).toLocaleDateString()}
-                    </p>
-                  </li>
-                ))}
-                {waterChanges.map((wc) => (
-                  <li key={wc.id} className="rounded-lg border border-[#BFDBFE] bg-[#EBF3FE] p-2.5">
-                    <p className="font-semibold text-[#17243A]">
-                      {new Date(wc.pre_date).toLocaleDateString()} →{' '}
-                      {new Date(wc.post_date).toLocaleDateString()}
-                    </p>
-                    <p className="text-[#64748B]">
-                      New inundation: {wc.newly_inundated_area_sq_km} sq km • Receded:{' '}
-                      {wc.receded_area_sq_km} sq km • Persistent: {wc.persistent_water_area_sq_km} sq km
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </aside>
+      {/* Sections 13 & 14: Acquisition Timeline + Quick Actions */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <AcquisitionTimelinePanel
+          products={products}
+          onSelectProduct={(p) => setSelectedProduct(p)}
+        />
+        <SatelliteQuickActionsPanel
+          canRunProcessing={canRunProcessing}
+          hasProducts={products.length > 0}
+          onRunProcessingNotice={() =>
+            setServiceNotice(
+              'New processing jobs require connecting the backend Python satellite service (backend/services/satellite) endpoint to @trinetra/api-client.',
+            )
+          }
+          onFocusComparison={() =>
+            comparisonRef.current?.scrollIntoView({ behavior: 'smooth' })
+          }
+          onExportAnalysis={handleExportCsv}
+          onViewReports={onNavigateRoute ? () => onNavigateRoute('analytics') : undefined}
+        />
       </div>
     </div>
   );

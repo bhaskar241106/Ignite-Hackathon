@@ -11,13 +11,12 @@ import { AuthProvider, useAuth } from './auth/AuthContext';
 import { LoginScreen } from './components/LoginScreen';
 import { CommandCentreLayout } from './components/CommandCentreLayout';
 import { DashboardOverview } from './components/DashboardOverview';
-import { StatewideMap } from './components/StatewideMap';
-import { GeographyInspector, type SelectedGeography } from './components/GeographyInspector';
-import { LayerControlPanel } from './components/LayerControlPanel';
+import { GeographicalIntelligenceView } from './components/GeographicalIntelligenceView';
+import { LiveSituationMapView } from './components/LiveSituationMapView';
+import type { SelectedGeography } from './components/GeographyInspector';
 import { ModulePlaceholder } from './components/ModulePlaceholder';
 import { EvidenceInspectionView } from './components/EvidenceInspectionView';
 import { AnalyticsReportingView } from './components/AnalyticsReportingView';
-import { ExternalDatasetCataloguePanel } from './components/ExternalDatasetCataloguePanel';
 import { SatelliteIntelligenceView } from './components/SatelliteIntelligenceView';
 import { AiAssessmentView } from './components/AiAssessmentView';
 import { CopilotView } from './components/CopilotView';
@@ -49,6 +48,7 @@ function AuthenticatedCommandCentre() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [realtimeStatus, setRealtimeStatus] = useState<'connected' | 'disconnected'>('disconnected');
   const [focusedIncidentId, setFocusedIncidentId] = useState<string | null>(null);
@@ -99,6 +99,7 @@ function AuthenticatedCommandCentre() {
     }
     setBoundaryData(nextBoundaries);
 
+    setLastUpdatedAt(new Date().toISOString());
     setLoading(false);
   }, [apiClient]);
 
@@ -241,10 +242,17 @@ function AuthenticatedCommandCentre() {
       )}
 
       {activeRoute === 'live-map' && (
-        <StatewideMap
+        <LiveSituationMapView
+          apiClient={apiClient}
+          counts={counts}
+          incidents={incidents}
+          events={events}
+          districts={districts}
           layers={layers}
           boundaryData={boundaryData}
-          incidents={incidents}
+          loading={loading}
+          error={error}
+          lastUpdatedAt={lastUpdatedAt}
           resetSignal={resetSignal}
           cursorCoords={cursorCoords}
           onCoordinateHover={setCursorCoords}
@@ -258,11 +266,12 @@ function AuthenticatedCommandCentre() {
             setSelectedGeography(null);
             setResetSignal((n) => n + 1);
           }}
+          onRefresh={() => void loadDashboardData()}
           onSelectIncident={(id) => {
             setFocusedIncidentId(id);
             setActiveRoute('overview');
           }}
-          flyToOnMarkerClick={false}
+          onNavigateRoute={setActiveRoute}
         />
       )}
 
@@ -275,16 +284,28 @@ function AuthenticatedCommandCentre() {
             setFocusedIncidentId(incId);
             setActiveRoute('overview');
           }}
+          onNavigateRoute={setActiveRoute}
         />
       )}
 
-      {activeRoute === 'analytics' && <AnalyticsReportingView apiClient={apiClient} />}
+      {activeRoute === 'analytics' && (
+        <AnalyticsReportingView
+          apiClient={apiClient}
+          districts={districts}
+          layers={layers}
+          boundaryData={boundaryData}
+          user={user}
+          onNavigateRoute={setActiveRoute}
+        />
+      )}
 
       {activeRoute === 'satellite-intelligence' && (
         <SatelliteIntelligenceView
           apiClient={apiClient}
           districts={districts}
           districtBoundaryFc={boundaryData['ap-district-boundaries']}
+          user={user}
+          onNavigateRoute={setActiveRoute}
         />
       )}
 
@@ -358,75 +379,37 @@ function AuthenticatedCommandCentre() {
       )}
 
       {activeRoute === 'geographical-intelligence' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <div className="xl:col-span-8">
-              <StatewideMap
-                layers={layers}
-                boundaryData={boundaryData}
-                incidents={incidents}
-                resetSignal={resetSignal}
-                cursorCoords={cursorCoords}
-                selectedDistrictName={districts.find((d) => d.id === selectedDistrictId)?.name ?? null}
-                onCoordinateHover={setCursorCoords}
-                onToggleLayer={handleToggleLayer}
-                onResetOverview={() => {
-                  setSelectedDistrictId('');
-                  setSelectedMandalId('');
-                  setSelectedVillageId('');
-                  setMandals([]);
-                  setVillages([]);
-                  setSelectedGeography(null);
-                  setResetSignal((n) => n + 1);
-                }}
-                onSelectDistrictName={(distName) => {
-                  const matched = districts.find(
-                    (d) => d.name.trim().toLowerCase() === distName.trim().toLowerCase(),
-                  );
-                  if (matched) void handleSelectDistrict(matched.id);
-                }}
-              />
-            </div>
-            <div className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)] xl:col-span-4">
-              <GeographyInspector
-                districts={districts}
-                mandals={mandals}
-                villages={villages}
-                selectedDistrictId={selectedDistrictId}
-                selectedMandalId={selectedMandalId}
-                selectedVillageId={selectedVillageId}
-                searchQuery=""
-                searchResults={[]}
-                selectedGeography={selectedGeography}
-                onSelectDistrict={(id) => void handleSelectDistrict(id)}
-                onSelectMandal={(id) => void handleSelectMandal(id)}
-                onSelectVillage={handleSelectVillage}
-                onSearchChange={() => {}}
-                onResetOverview={() => {
-                  setSelectedDistrictId('');
-                  setSelectedMandalId('');
-                  setSelectedVillageId('');
-                  setMandals([]);
-                  setVillages([]);
-                  setSelectedGeography(null);
-                  setResetSignal((n) => n + 1);
-                }}
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-            <div className="xl:col-span-4">
-              <LayerControlPanel
-                layers={layers}
-                boundaryData={boundaryData}
-                onToggleLayer={handleToggleLayer}
-              />
-            </div>
-            <div className="xl:col-span-8">
-              <ExternalDatasetCataloguePanel apiClient={apiClient} />
-            </div>
-          </div>
-        </div>
+        <GeographicalIntelligenceView
+          apiClient={apiClient}
+          user={user}
+          districts={districts}
+          mandals={mandals}
+          villages={villages}
+          incidents={incidents}
+          layers={layers}
+          boundaryData={boundaryData}
+          selectedDistrictId={selectedDistrictId}
+          selectedMandalId={selectedMandalId}
+          selectedVillageId={selectedVillageId}
+          selectedGeography={selectedGeography}
+          resetSignal={resetSignal}
+          cursorCoords={cursorCoords}
+          lastUpdatedAt={lastUpdatedAt}
+          onSelectDistrict={(id) => void handleSelectDistrict(id)}
+          onSelectMandal={(id) => void handleSelectMandal(id)}
+          onSelectVillage={handleSelectVillage}
+          onCoordinateHover={setCursorCoords}
+          onToggleLayer={handleToggleLayer}
+          onResetOverview={() => {
+            setSelectedDistrictId('');
+            setSelectedMandalId('');
+            setSelectedVillageId('');
+            setMandals([]);
+            setVillages([]);
+            setSelectedGeography(null);
+            setResetSignal((n) => n + 1);
+          }}
+        />
       )}
 
       {activeNavItem && !activeNavItem.implementedInP04 && (
