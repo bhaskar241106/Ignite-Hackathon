@@ -45,7 +45,9 @@ export function UserProfileMenu({ user, onSignOut }: UserProfileMenuProps) {
         >
           <div className="border-b border-slate-200 px-2 py-1.5">
             <p className="font-semibold text-slate-900">{user.fullName}</p>
-            {user.email && <p className="truncate text-[11px] text-slate-600">{user.email}</p>}
+            {user.email && !user.email.endsWith('@trinetra.internal') && (
+              <p className="truncate text-[11px] text-slate-600">{user.email}</p>
+            )}
             <p className="mt-1 text-[10px] text-sky-600 uppercase">
               Role: {user.primaryRole}
             </p>

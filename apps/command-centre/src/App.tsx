@@ -6,8 +6,9 @@ import type {
   IncidentSummaryRecord,
   OverviewSituationCounts,
 } from '@trinetra/api-client';
-import { ErrorState, LoadingState } from '@trinetra/shared-ui';
+import { ErrorState } from '@trinetra/shared-ui';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import { ApPreloader } from './components/ApPreloader';
 import { LoginScreen } from './components/LoginScreen';
 import { CommandCentreLayout } from './components/CommandCentreLayout';
 import { DashboardOverview } from './components/DashboardOverview';
@@ -421,13 +422,15 @@ function AuthenticatedCommandCentre() {
 
 function CommandCentreGate() {
   const { status, authError } = useAuth();
+  const [introDone, setIntroDone] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIntroDone(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   if (status === 'loading') {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <LoadingState message="Verifying TRINETRA session..." />
-      </div>
-    );
+    return <ApPreloader />;
   }
 
   if (status === 'config_error') {
@@ -451,11 +454,12 @@ function CommandCentreGate() {
     );
   }
 
-  if (status === 'unauthenticated') {
-    return <LoginScreen />;
-  }
-
-  return <AuthenticatedCommandCentre />;
+  return (
+    <>
+      <ApPreloader fading={introDone} />
+      {status === 'unauthenticated' ? <LoginScreen /> : <AuthenticatedCommandCentre />}
+    </>
+  );
 }
 
 export function App() {
