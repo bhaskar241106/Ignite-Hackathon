@@ -3,9 +3,9 @@ export function LoadingState({ message = 'Loading data...' }: { message?: string
     <div
       role="status"
       aria-live="polite"
-      className="flex items-center gap-2 rounded border border-slate-800 bg-slate-900/60 px-3 py-4 text-xs text-slate-300"
+      className="flex items-center gap-2 rounded border border-slate-200 bg-white px-3 py-4 text-xs text-slate-700 shadow-xs"
     >
-      <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-sky-400" />
+      <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-sky-600" />
       <span>{message}</span>
     </div>
   );
@@ -19,9 +19,9 @@ export function EmptyState({
   description: string;
 }) {
   return (
-    <div className="rounded border border-slate-800/80 bg-slate-900/40 px-3 py-4 text-xs">
-      <p className="font-medium text-slate-200">{title}</p>
-      <p className="mt-1 text-slate-400">{description}</p>
+    <div className="rounded border border-slate-200 bg-slate-50 px-3 py-4 text-xs">
+      <p className="font-medium text-slate-800">{title}</p>
+      <p className="mt-1 text-slate-600">{description}</p>
     </div>
   );
 }
@@ -38,15 +38,15 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="rounded border border-rose-500/40 bg-rose-950/40 px-3 py-3 text-xs text-rose-200"
+      className="rounded border border-rose-200 bg-rose-50 px-3 py-3 text-xs text-rose-800"
     >
       <p className="font-semibold">{title}</p>
-      <p className="mt-1 text-rose-300/90">{message}</p>
+      <p className="mt-1 text-rose-700">{message}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-2 rounded border border-rose-400/50 bg-rose-900/50 px-2.5 py-1 text-[11px] font-medium text-rose-100 hover:bg-rose-800/60"
+          className="mt-2 rounded border border-rose-300 bg-white px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
         >
           Retry
         </button>
@@ -56,16 +56,16 @@ export function ErrorState({
 }
 
 const SEVERITY_STYLES: Record<string, { label: string; cls: string }> = {
-  critical: { label: 'CRITICAL', cls: 'border-rose-500/60 bg-rose-950/80 text-rose-200' },
-  high: { label: 'HIGH', cls: 'border-orange-500/60 bg-orange-950/80 text-orange-200' },
-  moderate: { label: 'MODERATE', cls: 'border-amber-500/60 bg-amber-950/80 text-amber-200' },
-  low: { label: 'LOW', cls: 'border-slate-600 bg-slate-800 text-slate-200' },
+  critical: { label: 'CRITICAL', cls: 'border-rose-300 bg-rose-50 text-rose-700' },
+  high: { label: 'HIGH', cls: 'border-orange-300 bg-orange-50 text-orange-700' },
+  moderate: { label: 'MODERATE', cls: 'border-amber-300 bg-amber-50 text-amber-700' },
+  low: { label: 'LOW', cls: 'border-slate-300 bg-slate-100 text-slate-700' },
 };
 
 export function SeverityBadge({ severity }: { severity: string }) {
   const cfg = SEVERITY_STYLES[severity] ?? {
     label: severity.toUpperCase(),
-    cls: 'border-slate-700 bg-slate-800 text-slate-300',
+    cls: 'border-slate-300 bg-slate-100 text-slate-700',
   };
   return (
     <span
@@ -78,7 +78,7 @@ export function SeverityBadge({ severity }: { severity: string }) {
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span className="inline-flex items-center rounded border border-slate-700 bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-slate-200 uppercase">
+    <span className="inline-flex items-center rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
       {status.replace(/_/g, ' ')}
     </span>
   );

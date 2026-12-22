@@ -1,9 +1,11 @@
 import type {
   AdminUnitRecord,
+  AuthenticatedUserContext,
   DisasterEventRecord,
   GeoJsonFeatureCollection,
   IncidentSummaryRecord,
   OverviewSituationCounts,
+  TrinetraApiClient,
 } from '@trinetra/api-client';
 import type { GisLayerDefinition } from '../gis/layerRegistry';
 import { SituationSummary } from './SituationSummary';
@@ -12,6 +14,8 @@ import { RecentIncidentActivity } from './RecentIncidentActivity';
 import { DisasterEventSummary } from './DisasterEventSummary';
 import { AlertPanel } from './AlertPanel';
 import { GeographyInspector, type SelectedGeography } from './GeographyInspector';
+import { IncidentManagementView } from './IncidentManagementView';
+import { DisasterEventsView } from './DisasterEventsView';
 
 export interface DashboardOverviewProps {
   counts: OverviewSituationCounts | null;
@@ -37,6 +41,11 @@ export interface DashboardOverviewProps {
   onToggleLayer: (layerId: string) => void;
   onResetOverview: () => void;
   onRetry: () => void;
+  apiClient?: TrinetraApiClient | null;
+  user?: AuthenticatedUserContext;
+  initialIncidentId?: string | null;
+  onOpenEvidence?: (evidenceId: string) => void;
+  onSelectIncident?: (incidentId: string) => void;
 }
 
 export function DashboardOverview({
@@ -63,7 +72,14 @@ export function DashboardOverview({
   onToggleLayer,
   onResetOverview,
   onRetry,
+  apiClient = null,
+  user,
+  initialIncidentId = null,
+  onOpenEvidence,
+  onSelectIncident,
 }: DashboardOverviewProps) {
+  const selectedDistrictName = districts.find((d) => d.id === selectedDistrictId)?.name ?? null;
+
   return (
     <div className="space-y-4">
       <SituationSummary
@@ -74,28 +90,38 @@ export function DashboardOverview({
         onRetry={onRetry}
       />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="space-y-4 xl:col-span-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="space-y-4 xl:col-span-8">
           <StatewideMap
             layers={layers}
             boundaryData={boundaryData}
             incidents={incidents}
             resetSignal={resetSignal}
             cursorCoords={cursorCoords}
+            selectedDistrictName={selectedDistrictName}
             onCoordinateHover={onCoordinateHover}
             onToggleLayer={onToggleLayer}
             onResetOverview={onResetOverview}
+            onSelectIncident={onSelectIncident}
+            onSelectDistrictName={(distName) => {
+              const matched = districts.find(
+                (d) => d.name.trim().toLowerCase() === distName.trim().toLowerCase(),
+              );
+              if (matched) onSelectDistrict(matched.id);
+            }}
           />
-          <RecentIncidentActivity
-            incidents={incidents}
-            loading={loading}
-            error={error}
-            onRetry={onRetry}
-          />
+          {!apiClient && (
+            <RecentIncidentActivity
+              incidents={incidents}
+              loading={loading}
+              error={error}
+              onRetry={onRetry}
+            />
+          )}
         </div>
 
-        <div className="space-y-4">
-          <div className="rounded border border-slate-800 bg-slate-900 p-3">
+        <div className="space-y-4 xl:col-span-4">
+          <div className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
             <GeographyInspector
               districts={districts}
               mandals={mandals}
@@ -114,14 +140,32 @@ export function DashboardOverview({
             />
           </div>
           <AlertPanel incidents={incidents} events={events} />
-          <DisasterEventSummary
-            events={events}
-            loading={loading}
-            error={error}
-            onRetry={onRetry}
-          />
+          {!apiClient && (
+            <DisasterEventSummary
+              events={events}
+              loading={loading}
+              error={error}
+              onRetry={onRetry}
+            />
+          )}
         </div>
       </div>
+
+      {apiClient && user && (
+        <div className="space-y-4">
+          <IncidentManagementView
+            apiClient={apiClient}
+            user={user}
+            districts={districts}
+            initialIncidentId={initialIncidentId}
+            onOpenEvidence={onOpenEvidence}
+          />
+          <DisasterEventsView
+            apiClient={apiClient}
+            onOpenIncident={(incId) => onSelectIncident?.(incId)}
+          />
+        </div>
+      )}
     </div>
   );
 }

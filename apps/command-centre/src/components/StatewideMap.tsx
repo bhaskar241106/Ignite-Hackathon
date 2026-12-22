@@ -1,3 +1,4 @@
+import { MapPin } from 'lucide-react';
 import type { GeoJsonFeatureCollection, IncidentSummaryRecord } from '@trinetra/api-client';
 import type { GisLayerDefinition } from '../gis/layerRegistry';
 import { TrinetraMap } from './TrinetraMap';
@@ -16,6 +17,8 @@ export interface StatewideMapProps {
   onSelectEvidence?: ((evidenceId: string) => void) | undefined;
   /** When true, clicking an incident/evidence marker will fly the map to that location */
   flyToOnMarkerClick?: boolean;
+  selectedDistrictName?: string | null | undefined;
+  onSelectDistrictName?: ((districtName: string) => void) | undefined;
 }
 
 export function StatewideMap({
@@ -31,6 +34,8 @@ export function StatewideMap({
   onSelectIncident,
   onSelectEvidence,
   flyToOnMarkerClick = false,
+  selectedDistrictName = null,
+  onSelectDistrictName,
 }: StatewideMapProps) {
   const initialLayers = layers.filter((l) => l.category === 'initial');
 
@@ -61,12 +66,14 @@ export function StatewideMap({
   return (
     <section
       aria-label="Andhra Pradesh Disaster Situation Map"
-      className="flex h-[460px] flex-col overflow-hidden rounded border border-slate-800 bg-slate-900"
+      className="flex h-[480px] flex-col overflow-hidden rounded-xl border border-[#DFE7F0] bg-white shadow-[0_1px_2px_rgba(23,36,58,0.04)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2 text-xs">
-        <div className="flex items-center gap-2">
-          <h2 className="font-semibold text-slate-200">Andhra Pradesh Situation Map</h2>
-          <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE7F0] px-4 py-3 text-xs">
+        <div className="flex items-center gap-2.5">
+          <MapPin className="h-4 w-4 text-[#1769E0]" />
+          <h2 className="text-[15px] font-semibold text-[#17243A]">Andhra Pradesh Situation Map</h2>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-0.5 text-[11px] font-medium text-[#64748B]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#1769E0]" />
             {incidents.length} incident markers
           </span>
         </div>
@@ -75,13 +82,13 @@ export function StatewideMap({
           {initialLayers.slice(0, 3).map((layer) => (
             <label
               key={layer.id}
-              className="flex cursor-pointer items-center gap-1 rounded border border-slate-800 bg-slate-950 px-2 py-0.5 text-[11px] text-slate-300"
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1 text-[11px] font-medium text-[#17243A] hover:bg-[#EBF3FE]"
             >
               <input
                 type="checkbox"
                 checked={layer.visible}
                 onChange={() => onToggleLayer(layer.id)}
-                className="accent-sky-500"
+                className="accent-[#1769E0]"
               />
               <span>{layer.displayName.replace(' Boundaries', '').replace('Andhra Pradesh ', '')}</span>
             </label>
@@ -89,7 +96,7 @@ export function StatewideMap({
           <button
             type="button"
             onClick={onResetOverview}
-            className="rounded border border-sky-500/40 bg-sky-950/60 px-2 py-0.5 text-[11px] text-sky-300 hover:bg-sky-900/60"
+            className="rounded-lg border border-[#BFDBFE] bg-[#EBF3FE] px-2.5 py-1 text-[11px] font-medium text-[#1769E0] hover:bg-[#DCEAFE]"
           >
             AP Overview
           </button>
@@ -103,13 +110,18 @@ export function StatewideMap({
           incidentMarkers={incidentMarkers}
           evidenceMarkers={evidenceMarkers}
           resetSignal={resetSignal}
+          selectedDistrictName={selectedDistrictName}
           onCoordinateHover={onCoordinateHover}
+          onFeatureSelect={(props) => {
+            const name = String(props.district ?? props.name ?? '').trim();
+            if (name) onSelectDistrictName?.(name);
+          }}
           onIncidentMarkerSelect={onSelectIncident}
           onEvidenceMarkerSelect={onSelectEvidence}
           flyToOnMarkerClick={false}
         />
 
-        <div className="pointer-events-none absolute bottom-2 left-2 rounded border border-slate-700/80 bg-slate-950/85 px-2.5 py-1.5 text-[10px] text-slate-300">
+        <div className="pointer-events-none absolute bottom-2 left-2 rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[10px] text-slate-700">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
               <span className="inline-block h-2 w-2 rounded-full bg-sky-400" /> Boundaries
@@ -117,7 +129,7 @@ export function StatewideMap({
             <span className="flex items-center gap-1">
               <span className="inline-block h-2 w-2 rounded-full bg-rose-500" /> Incidents
             </span>
-            <span className="font-mono text-slate-400">
+            <span className="font-mono text-slate-600">
               {cursorCoords ? `${cursorCoords.lat}, ${cursorCoords.lon}` : 'EPSG:4326'}
             </span>
           </div>

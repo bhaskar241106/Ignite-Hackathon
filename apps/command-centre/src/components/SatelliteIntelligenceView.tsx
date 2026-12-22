@@ -97,12 +97,12 @@ export function SatelliteIntelligenceView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-800 bg-slate-900 p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 bg-white p-3 text-xs">
         <div>
-          <h2 className="font-semibold text-slate-100">
+          <h2 className="font-semibold text-slate-900">
             Satellite Intelligence (Sentinel-1 SAR & Sentinel-2 Optical)
           </h2>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-600">
             Observations show actual acquisition dates and candidate water masks—never presented as live imagery or confirmed building damage.
           </p>
         </div>
@@ -110,7 +110,7 @@ export function SatelliteIntelligenceView({
           aria-label="Filter by satellite mission"
           value={missionFilter}
           onChange={(e) => setMissionFilter(e.target.value as 'ALL' | 'Sentinel-1' | 'Sentinel-2')}
-          className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-200"
+          className="rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-800"
         >
           <option value="ALL">All Missions</option>
           <option value="Sentinel-1">Sentinel-1 (SAR)</option>
@@ -120,10 +120,10 @@ export function SatelliteIntelligenceView({
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="space-y-4 xl:col-span-2">
-          <div className="flex h-[380px] flex-col overflow-hidden rounded border border-slate-800 bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2 text-xs">
-              <span className="font-semibold text-slate-200">Satellite Footprints & Candidate Flood Extent</span>
-              <div className="flex gap-3 text-[11px] text-slate-300">
+          <div className="flex h-[380px] flex-col overflow-hidden rounded border border-slate-200 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 text-xs">
+              <span className="font-semibold text-slate-800">Satellite Footprints & Candidate Flood Extent</span>
+              <div className="flex gap-3 text-[11px] text-slate-700">
                 <label className="flex items-center gap-1">
                   <input
                     type="checkbox"
@@ -155,8 +155,8 @@ export function SatelliteIntelligenceView({
             </div>
           </div>
 
-          <section className="rounded border border-slate-800 bg-slate-900 p-3 text-xs">
-            <h3 className="mb-2 font-semibold tracking-wider text-slate-300 uppercase">
+          <section className="rounded border border-slate-200 bg-white p-3 text-xs">
+            <h3 className="mb-2 font-semibold tracking-wider text-slate-700 uppercase">
               Satellite Observation Catalogue (Chronological)
             </h3>
             {loading && <LoadingState message="Loading satellite products..." />}
@@ -168,19 +168,19 @@ export function SatelliteIntelligenceView({
               />
             )}
             {!loading && !error && products.length > 0 && (
-              <ul className="divide-y divide-slate-800/80">
+              <ul className="divide-y divide-slate-200">
                 {products.map((p) => (
                   <li key={p.id}>
                     <button
                       type="button"
                       onClick={() => setSelectedProduct(p)}
-                      className={`flex w-full items-center justify-between py-2 text-left hover:bg-slate-800/40 ${
-                        selectedProduct?.id === p.id ? 'bg-sky-950/30' : ''
+                      className={`flex w-full items-center justify-between py-2 text-left hover:bg-slate-100 ${
+                        selectedProduct?.id === p.id ? 'bg-sky-50' : ''
                       }`}
                     >
                       <div>
-                        <p className="font-medium text-slate-100">{p.product_identifier}</p>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="font-medium text-slate-900">{p.product_identifier}</p>
+                        <p className="text-[11px] text-slate-600">
                           {p.mission} ({p.product_type}) • Acquired:{' '}
                           {new Date(p.acquisition_time).toLocaleString()}
                           {p.cloud_cover_pct != null ? ` • Cloud: ${p.cloud_cover_pct}%` : ''}
@@ -196,8 +196,8 @@ export function SatelliteIntelligenceView({
         </div>
 
         <aside className="space-y-4 text-xs">
-          <section className="rounded border border-slate-800 bg-slate-900 p-3">
-            <h3 className="font-semibold tracking-wider text-slate-300 uppercase">
+          <section className="rounded border border-slate-200 bg-white p-3">
+            <h3 className="font-semibold tracking-wider text-slate-700 uppercase">
               Observation Inspector
             </h3>
             {!selectedProduct ? (
@@ -210,59 +210,59 @@ export function SatelliteIntelligenceView({
             ) : (
               <dl className="mt-2 space-y-1.5 text-[11px]">
                 <div className="flex justify-between">
-                  <dt className="text-slate-400">Mission</dt>
-                  <dd className="text-slate-100">{selectedProduct.mission}</dd>
+                  <dt className="text-slate-600">Mission</dt>
+                  <dd className="text-slate-900">{selectedProduct.mission}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-400">Acquisition Date</dt>
-                  <dd className="text-slate-100">
+                  <dt className="text-slate-600">Acquisition Date</dt>
+                  <dd className="text-slate-900">
                     {new Date(selectedProduct.acquisition_time).toLocaleString()}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-400">Source</dt>
-                  <dd className="text-slate-100">{selectedProduct.source_name}</dd>
+                  <dt className="text-slate-600">Source</dt>
+                  <dd className="text-slate-900">{selectedProduct.source_name}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-400">Resolution</dt>
-                  <dd className="text-slate-100">
+                  <dt className="text-slate-600">Resolution</dt>
+                  <dd className="text-slate-900">
                     {selectedProduct.spatial_resolution_m
                       ? `${selectedProduct.spatial_resolution_m} m`
                       : 'N/A'}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-400">Cloud Coverage</dt>
-                  <dd className="text-slate-100">
+                  <dt className="text-slate-600">Cloud Coverage</dt>
+                  <dd className="text-slate-900">
                     {selectedProduct.cloud_cover_pct != null
                       ? `${selectedProduct.cloud_cover_pct}%`
                       : 'N/A (SAR)'}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-slate-400">Status</dt>
-                  <dd className="text-sky-300 uppercase">{selectedProduct.status}</dd>
+                  <dt className="text-slate-600">Status</dt>
+                  <dd className="text-sky-700 uppercase">{selectedProduct.status}</dd>
                 </div>
               </dl>
             )}
           </section>
 
-          <section className="rounded border border-slate-800 bg-slate-900 p-3">
-            <h3 className="font-semibold tracking-wider text-slate-300 uppercase">
+          <section className="rounded border border-slate-200 bg-white p-3">
+            <h3 className="font-semibold tracking-wider text-slate-700 uppercase">
               Processing Runs ({runs.length}) & Flood Summaries ({floodExtents.length})
             </h3>
             {runs.length === 0 && waterChanges.length === 0 ? (
-              <p className="mt-2 text-[11px] text-slate-400">
+              <p className="mt-2 text-[11px] text-slate-600">
                 No satellite flood-processing runs have been executed yet. Raster tile rendering requires COG/tile server configuration.
               </p>
             ) : (
               <ul className="mt-2 space-y-1.5 text-[11px]">
                 {floodExtents.map((f) => (
-                  <li key={f.id} className="rounded border border-slate-800 bg-slate-950 p-2">
-                    <p className="font-medium text-slate-200">
+                  <li key={f.id} className="rounded border border-slate-200 bg-slate-50 p-2">
+                    <p className="font-medium text-slate-800">
                       {f.water_class.replace(/_/g, ' ')} — {f.area_sq_km} sq km
                     </p>
-                    <p className="text-slate-400">
+                    <p className="text-slate-600">
                       Observed: {new Date(f.observation_date).toLocaleDateString()}
                     </p>
                   </li>

@@ -1,14 +1,19 @@
 export type NavRouteId =
   | 'overview'
   | 'live-map'
-  | 'incidents'
-  | 'disaster-events'
   | 'geographical-intelligence'
   | 'satellite-intelligence'
   | 'evidence-reports'
   | 'analytics'
   | 'ai-assessment'
   | 'copilot'
+  | 'map-3d'
+  | 'dam-break'
+  | 'flash-flood'
+  | 'heatwave'
+  | 'rainfall-ews'
+  | 'urban-flood'
+  | 'landslide'
   | 'historical-analysis';
 
 export interface NavItemConfig {
@@ -31,18 +36,6 @@ export const COMMAND_CENTRE_NAV: NavItemConfig[] = [
     label: 'Live Situation Map',
     implementedInP04: true,
     description: 'Full-canvas MapLibre GL JS situational map with layers and coordinates.',
-  },
-  {
-    id: 'incidents',
-    label: 'Incidents',
-    implementedInP04: true,
-    description: 'Full incident listing, detail inspection, and status/verification workflows.',
-  },
-  {
-    id: 'disaster-events',
-    label: 'Disaster Events',
-    implementedInP04: true,
-    description: 'Disaster event listing, lifecycle, and linked incidents.',
   },
   {
     id: 'geographical-intelligence',
@@ -79,6 +72,48 @@ export const COMMAND_CENTRE_NAV: NavItemConfig[] = [
     label: 'Disaster Response Copilot',
     implementedInP04: true,
     description: 'Evidence-grounded AI Disaster Response Copilot.',
+  },
+  {
+    id: 'map-3d',
+    label: '3D Map (Andhra Pradesh)',
+    implementedInP04: true,
+    description: 'Cesium 3D GIS terrain, districts, facilities & disaster fly-to view.',
+  },
+  {
+    id: 'dam-break',
+    label: 'Dam Break & Inundation',
+    implementedInP04: true,
+    description: 'Reservoir breach scenarios, downstream inundation & evacuation zones.',
+  },
+  {
+    id: 'flash-flood',
+    label: 'Flash Flood Intelligence',
+    implementedInP04: true,
+    description: 'Hilly & agency watersheds: rainfall, soil moisture & slope.',
+  },
+  {
+    id: 'heatwave',
+    label: 'Heatwave & Thermal Stress',
+    implementedInP04: true,
+    description: 'APSDMA 28-district baseline + live Open-Meteo heat index & advisories.',
+  },
+  {
+    id: 'rainfall-ews',
+    label: 'Rainfall & Inundation EWS',
+    implementedInP04: true,
+    description: 'Live RainViewer radar playback + 72h forecast & IMD thresholds.',
+  },
+  {
+    id: 'urban-flood',
+    label: 'Urban Flood Nowcasting',
+    implementedInP04: true,
+    description: 'Street-level drainage analysis, flooded roads & safe emergency routes.',
+  },
+  {
+    id: 'landslide',
+    label: 'Landslide Risk Monitor',
+    implementedInP04: true,
+    description: 'Ghat & slope susceptibility, soil saturation & field observations.',
   },
   {
     id: 'historical-analysis',

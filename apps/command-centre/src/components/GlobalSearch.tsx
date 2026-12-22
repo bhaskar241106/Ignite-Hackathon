@@ -49,21 +49,21 @@ export function GlobalSearch({ apiClient, onNavigateToGeography }: GlobalSearchP
         <label htmlFor="global-command-search" className="sr-only">
           Global search across districts, mandals, villages, incidents, and events
         </label>
-        <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
+        <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#64748B]" />
         <input
           id="global-command-search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search AP districts, incidents, events..."
-          className="w-full rounded border border-slate-700 bg-slate-950 py-1.5 pr-7 pl-8 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+          className="w-full rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] py-1.5 pr-8 pl-8.5 text-[13px] text-[#17243A] placeholder:text-[#64748B] focus:border-[#1769E0] focus:bg-white focus:outline-none"
         />
         {open && (
           <button
             type="button"
             aria-label="Close search results"
             onClick={() => setOpen(false)}
-            className="absolute right-2 text-slate-400 hover:text-slate-200"
+            className="absolute right-2 text-slate-600 hover:text-slate-800"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -74,7 +74,7 @@ export function GlobalSearch({ apiClient, onNavigateToGeography }: GlobalSearchP
         <div
           role="region"
           aria-label="Global search results"
-          className="absolute right-0 left-0 z-50 mt-1.5 max-h-80 overflow-y-auto rounded border border-slate-700 bg-slate-900 p-2.5 shadow-2xl"
+          className="absolute right-0 left-0 z-50 mt-1.5 max-h-80 overflow-y-auto rounded border border-slate-300 bg-white p-2.5 shadow-2xl"
         >
           {loading && <LoadingState message="Searching TRINETRA records..." />}
           {error && <ErrorState title="Search failed" message={error} />}
@@ -89,7 +89,7 @@ export function GlobalSearch({ apiClient, onNavigateToGeography }: GlobalSearchP
             <div className="space-y-2.5 text-xs">
               {results.adminUnits.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  <p className="text-[10px] font-semibold tracking-wider text-slate-600 uppercase">
                     Geographical Units
                   </p>
                   <ul className="mt-1 space-y-1">
@@ -101,10 +101,10 @@ export function GlobalSearch({ apiClient, onNavigateToGeography }: GlobalSearchP
                             onNavigateToGeography?.(u.name, u.level);
                             setOpen(false);
                           }}
-                          className="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-slate-800"
+                          className="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-slate-100"
                         >
-                          <span className="text-slate-100">{u.name}</span>
-                          <span className="text-[10px] text-sky-400 uppercase">{u.level}</span>
+                          <span className="text-slate-900">{u.name}</span>
+                          <span className="text-[10px] text-sky-600 uppercase">{u.level}</span>
                         </button>
                       </li>
                     ))}
@@ -114,17 +114,17 @@ export function GlobalSearch({ apiClient, onNavigateToGeography }: GlobalSearchP
 
               {results.incidents.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  <p className="text-[10px] font-semibold tracking-wider text-slate-600 uppercase">
                     Incidents
                   </p>
                   <ul className="mt-1 space-y-1">
                     {results.incidents.map((inc) => (
                       <li
                         key={inc.id}
-                        className="flex items-center justify-between rounded px-2 py-1 text-slate-200"
+                        className="flex items-center justify-between rounded px-2 py-1 text-slate-800"
                       >
                         <span className="truncate">{inc.title}</span>
-                        <span className="ml-2 text-[10px] text-slate-400 uppercase">
+                        <span className="ml-2 text-[10px] text-slate-600 uppercase">
                           {inc.severity}
                         </span>
                       </li>
@@ -135,17 +135,17 @@ export function GlobalSearch({ apiClient, onNavigateToGeography }: GlobalSearchP
 
               {results.disasterEvents.length > 0 && (
                 <div>
-                  <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  <p className="text-[10px] font-semibold tracking-wider text-slate-600 uppercase">
                     Disaster Events
                   </p>
                   <ul className="mt-1 space-y-1">
                     {results.disasterEvents.map((ev) => (
                       <li
                         key={ev.id}
-                        className="flex items-center justify-between rounded px-2 py-1 text-slate-200"
+                        className="flex items-center justify-between rounded px-2 py-1 text-slate-800"
                       >
                         <span className="truncate">{ev.title}</span>
-                        <span className="ml-2 text-[10px] text-slate-400 uppercase">
+                        <span className="ml-2 text-[10px] text-slate-600 uppercase">
                           {ev.status}
                         </span>
                       </li>

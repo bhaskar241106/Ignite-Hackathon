@@ -14,6 +14,8 @@
     "@trinetra/configuration": "workspace:*",
     "@trinetra/shared-types": "workspace:*",
     "@trinetra/shared-ui": "workspace:*",
+    "@types/leaflet": "^1.9.23",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.475.0",
     "maplibre-gl": "^5.1.0",
     "react": "^19.0.0",

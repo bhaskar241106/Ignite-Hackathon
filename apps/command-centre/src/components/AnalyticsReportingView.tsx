@@ -70,24 +70,24 @@ export function AnalyticsReportingView({ apiClient }: { apiClient: TrinetraApiCl
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-800 bg-slate-900 p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 bg-white p-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="text-slate-400">
+          <label className="text-slate-600">
             From:
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="ml-1.5 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+              className="ml-1.5 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900"
             />
           </label>
-          <label className="text-slate-400">
+          <label className="text-slate-600">
             To:
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="ml-1.5 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+              className="ml-1.5 rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900"
             />
           </label>
         </div>
@@ -97,14 +97,14 @@ export function AnalyticsReportingView({ apiClient }: { apiClient: TrinetraApiCl
             type="button"
             disabled={!report}
             onClick={handleExportCsv}
-            className="rounded border border-sky-500/40 bg-sky-950/60 px-3 py-1.5 font-medium text-sky-200 hover:bg-sky-900/60 disabled:opacity-40"
+            className="rounded border border-sky-300 bg-sky-50 px-3 py-1.5 font-medium text-sky-200 hover:bg-sky-100 disabled:opacity-40"
           >
             Export CSV
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-1.5 font-medium text-slate-200 hover:bg-slate-800"
+            className="rounded border border-slate-300 bg-slate-50 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
           >
             Print Report
           </button>
@@ -116,7 +116,7 @@ export function AnalyticsReportingView({ apiClient }: { apiClient: TrinetraApiCl
 
       {!loading && !error && report && (
         <>
-          <div className="flex flex-wrap items-center justify-between rounded border border-slate-800 bg-slate-900/70 px-3 py-2 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center justify-between rounded border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-600">
             <span>
               Data Period: {dateFrom || 'Inception'} to {dateTo || 'Present'}
             </span>
@@ -139,14 +139,14 @@ export function AnalyticsReportingView({ apiClient }: { apiClient: TrinetraApiCl
               ].map((group) => (
                 <section
                   key={group.title}
-                  className="rounded border border-slate-800 bg-slate-900 p-3 text-xs"
+                  className="rounded border border-slate-200 bg-white p-3 text-xs"
                 >
-                  <h3 className="font-semibold text-slate-200">{group.title}</h3>
+                  <h3 className="font-semibold text-slate-800">{group.title}</h3>
                   <ul className="mt-2 space-y-1.5">
                     {group.items.map((row) => (
                       <li key={row.label} className="flex items-center justify-between">
-                        <span className="text-slate-300">{row.label}</span>
-                        <span className="font-mono font-semibold text-sky-300">{row.count}</span>
+                        <span className="text-slate-700">{row.label}</span>
+                        <span className="font-mono font-semibold text-sky-700">{row.count}</span>
                       </li>
                     ))}
                   </ul>

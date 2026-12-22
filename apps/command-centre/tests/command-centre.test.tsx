@@ -29,8 +29,8 @@ describe('SidebarNavigation', () => {
 
     expect(screen.getByText('Overview')).toBeTruthy();
     expect(screen.getByText('Disaster Response Copilot')).toBeTruthy();
-    fireEvent.click(screen.getByText('Incidents'));
-    expect(onSelect).toHaveBeenCalledWith('incidents');
+    fireEvent.click(screen.getByText('Live Situation Map'));
+    expect(onSelect).toHaveBeenCalledWith('live-map');
     fireEvent.click(screen.getByLabelText('Collapse sidebar'));
     expect(onToggle).toHaveBeenCalledTimes(1);
   });

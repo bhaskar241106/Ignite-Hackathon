@@ -41,8 +41,8 @@ export function DisasterEventsView({ apiClient, onOpenIncident }: DisasterEvents
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-      <div className="rounded border border-slate-800 bg-slate-900 p-3 xl:col-span-2">
-        <h2 className="mb-3 text-xs font-semibold tracking-wider text-slate-300 uppercase">
+      <div className="rounded border border-slate-200 bg-white p-3 xl:col-span-2">
+        <h2 className="mb-3 text-xs font-semibold tracking-wider text-slate-700 uppercase">
           Disaster Events
         </h2>
         {loading && <LoadingState message="Loading disaster events..." />}
@@ -62,13 +62,13 @@ export function DisasterEventsView({ apiClient, onOpenIncident }: DisasterEvents
                 onClick={() => setSelectedEvent(ev)}
                 className={`flex w-full items-center justify-between rounded border p-3 text-left ${
                   selectedEvent?.id === ev.id
-                    ? 'border-sky-500/50 bg-sky-950/30'
-                    : 'border-slate-800 bg-slate-950/60 hover:bg-slate-800/50'
+                    ? 'border-sky-300 bg-sky-50'
+                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
                 }`}
               >
                 <div>
-                  <p className="font-semibold text-slate-100">{ev.title}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-400">
+                  <p className="font-semibold text-slate-900">{ev.title}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-600">
                     Hazard: {ev.hazard_type} • Started {new Date(ev.started_at).toLocaleDateString()}
                   </p>
                 </div>
@@ -79,8 +79,8 @@ export function DisasterEventsView({ apiClient, onOpenIncident }: DisasterEvents
         )}
       </div>
 
-      <aside className="rounded border border-slate-800 bg-slate-900 p-3 text-xs">
-        <h3 className="font-semibold tracking-wider text-slate-300 uppercase">Event Details</h3>
+      <aside className="rounded border border-slate-200 bg-white p-3 text-xs">
+        <h3 className="font-semibold tracking-wider text-slate-700 uppercase">Event Details</h3>
         {!selectedEvent ? (
           <div className="mt-3">
             <EmptyState
@@ -91,13 +91,13 @@ export function DisasterEventsView({ apiClient, onOpenIncident }: DisasterEvents
         ) : (
           <div className="mt-3 space-y-3">
             <div>
-              <h4 className="text-sm font-semibold text-slate-100">{selectedEvent.title}</h4>
-              <p className="mt-1 text-[11px] text-slate-400">
+              <h4 className="text-sm font-semibold text-slate-900">{selectedEvent.title}</h4>
+              <p className="mt-1 text-[11px] text-slate-600">
                 Hazard: {selectedEvent.hazard_type} • Status: {selectedEvent.status}
               </p>
             </div>
-            <div className="border-t border-slate-800 pt-2">
-              <h5 className="font-semibold text-slate-300">
+            <div className="border-t border-slate-200 pt-2">
+              <h5 className="font-semibold text-slate-700">
                 Linked Incidents ({linkedIncidents.length})
               </h5>
               {linkedIncidents.length === 0 ? (
@@ -109,9 +109,9 @@ export function DisasterEventsView({ apiClient, onOpenIncident }: DisasterEvents
                       <button
                         type="button"
                         onClick={() => onOpenIncident?.(inc.id)}
-                        className="flex w-full items-center justify-between rounded border border-slate-800 bg-slate-950 px-2 py-1.5 text-left hover:bg-slate-800"
+                        className="flex w-full items-center justify-between rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-left hover:bg-slate-100"
                       >
-                        <span className="truncate text-slate-200">{inc.title}</span>
+                        <span className="truncate text-slate-800">{inc.title}</span>
                         <SeverityBadge severity={inc.severity} />
                       </button>
                     </li>

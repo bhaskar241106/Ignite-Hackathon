@@ -1,3 +1,4 @@
+import { Info, Layers, Search } from 'lucide-react';
 import type { AdminLevel, AdminSearchResult, AdminUnitRecord } from '@trinetra/api-client';
 
 export interface SelectedGeography {
@@ -42,39 +43,43 @@ export function GeographyInspector({
   return (
     <section aria-label="Andhra Pradesh Geography Navigation" className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
-          AP Geography Navigation
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[#17243A]">
+          <Layers className="h-4 w-4 text-[#1769E0]" />
+          <span>AP Geography Navigation</span>
         </h2>
         <button
           type="button"
           onClick={onResetOverview}
-          className="rounded border border-sky-500/40 bg-sky-950/60 px-2 py-0.5 text-[11px] text-sky-300 hover:bg-sky-900/60"
+          className="rounded-lg border border-[#BFDBFE] bg-[#EBF3FE] px-2.5 py-1 text-[11px] font-medium text-[#1769E0] hover:bg-[#DCEAFE]"
         >
           Reset AP Overview
         </button>
       </div>
 
       <div>
-        <label htmlFor="admin-search" className="block text-[11px] text-slate-400">
+        <label htmlFor="admin-search" className="block text-[12px] font-medium text-[#64748B]">
           Search District / Mandal / Village
         </label>
-        <input
-          id="admin-search"
-          type="search"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search name or LGD code..."
-          className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
-        />
+        <div className="relative mt-1">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+          <input
+            id="admin-search"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search name or LGD code..."
+            className="w-full rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] py-1.5 pr-2.5 pl-8 text-[12px] text-[#17243A] placeholder:text-[#64748B] focus:border-[#1769E0] focus:bg-white focus:outline-none"
+          />
+        </div>
         {searchResults.length > 0 && (
-          <ul className="mt-1 max-h-28 overflow-y-auto rounded border border-slate-800 bg-slate-900 text-xs">
+          <ul className="mt-1 max-h-28 overflow-y-auto rounded border border-slate-200 bg-white text-xs">
             {searchResults.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center justify-between border-b border-slate-800/60 px-2 py-1 last:border-b-0"
+                className="flex items-center justify-between border-b border-slate-200 px-2 py-1 last:border-b-0"
               >
-                <span className="text-slate-200">{r.name}</span>
-                <span className="text-[10px] text-slate-400 uppercase">{r.level}</span>
+                <span className="text-slate-800">{r.name}</span>
+                <span className="text-[10px] text-slate-600 uppercase">{r.level}</span>
               </li>
             ))}
           </ul>
@@ -83,14 +88,14 @@ export function GeographyInspector({
 
       <div className="space-y-2 text-xs">
         <div>
-          <label htmlFor="select-district" className="block text-[11px] text-slate-400">
+          <label htmlFor="select-district" className="block text-[11px] text-slate-600">
             District
           </label>
           <select
             id="select-district"
             value={selectedDistrictId}
             onChange={(e) => onSelectDistrict(e.target.value)}
-            className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-100"
+            className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-slate-900"
           >
             <option value="">
               {districts.length === 0 ? 'No district boundaries loaded yet' : 'Select District'}
@@ -104,7 +109,7 @@ export function GeographyInspector({
         </div>
 
         <div>
-          <label htmlFor="select-mandal" className="block text-[11px] text-slate-400">
+          <label htmlFor="select-mandal" className="block text-[11px] text-slate-600">
             Mandal
           </label>
           <select
@@ -112,7 +117,7 @@ export function GeographyInspector({
             value={selectedMandalId}
             disabled={!selectedDistrictId}
             onChange={(e) => onSelectMandal(e.target.value)}
-            className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-100 disabled:opacity-50"
+            className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-slate-900 disabled:opacity-50"
           >
             <option value="">
               {mandals.length === 0 ? 'No mandals loaded' : 'Select Mandal'}
@@ -126,7 +131,7 @@ export function GeographyInspector({
         </div>
 
         <div>
-          <label htmlFor="select-village" className="block text-[11px] text-slate-400">
+          <label htmlFor="select-village" className="block text-[11px] text-slate-600">
             Village
           </label>
           <select
@@ -134,7 +139,7 @@ export function GeographyInspector({
             value={selectedVillageId}
             disabled={!selectedMandalId}
             onChange={(e) => onSelectVillage(e.target.value)}
-            className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-slate-100 disabled:opacity-50"
+            className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-slate-900 disabled:opacity-50"
           >
             <option value="">
               {villages.length === 0 ? 'No villages loaded' : 'Select Village'}
@@ -148,43 +153,48 @@ export function GeographyInspector({
         </div>
       </div>
 
-      <div className="rounded border border-slate-800 bg-slate-900/70 p-2.5 text-xs">
-        <h3 className="font-semibold text-slate-300">Geographical Inspector</h3>
-        {selectedGeography ? (
-          <dl className="mt-1.5 space-y-1 text-[11px]">
-            <div className="flex justify-between">
-              <dt className="text-slate-400">Name</dt>
-              <dd className="text-slate-100">{selectedGeography.unit.name}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-400">Level</dt>
-              <dd className="text-slate-100 uppercase">{selectedGeography.level}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-400">Parent</dt>
-              <dd className="text-slate-100">{selectedGeography.parentName ?? 'Andhra Pradesh'}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-400">Area</dt>
-              <dd className="text-slate-100">
-                {selectedGeography.unit.area_sq_km != null
-                  ? `${selectedGeography.unit.area_sq_km} sq km`
-                  : 'Not yet loaded'}
-              </dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-400">Dataset Source</dt>
-              <dd className="text-slate-100">
-                {selectedGeography.unit.source_name ?? 'Official boundary not yet loaded'}
-              </dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="mt-1 text-[11px] text-slate-400">
-            Andhra Pradesh State Overview. Official district/mandal/village boundary datasets have
-            not yet been imported.
-          </p>
-        )}
+      <div className="rounded-lg border border-[#BFDBFE] bg-[#EBF3FE] p-3 text-xs">
+        <div className="flex items-start gap-2.5">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1769E0]" />
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[13px] font-semibold text-[#17243A]">Geographical Inspector</h3>
+            {selectedGeography ? (
+              <dl className="mt-1.5 space-y-1 text-[11px]">
+                <div className="flex justify-between">
+                  <dt className="text-[#64748B]">Name</dt>
+                  <dd className="font-medium text-[#17243A]">{selectedGeography.unit.name}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[#64748B]">Level</dt>
+                  <dd className="font-medium text-[#17243A] uppercase">{selectedGeography.level}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[#64748B]">Parent</dt>
+                  <dd className="font-medium text-[#17243A]">{selectedGeography.parentName ?? 'Andhra Pradesh'}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[#64748B]">Area</dt>
+                  <dd className="font-medium text-[#17243A]">
+                    {selectedGeography.unit.area_sq_km != null
+                      ? `${selectedGeography.unit.area_sq_km} sq km`
+                      : 'Not yet loaded'}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[#64748B]">Dataset Source</dt>
+                  <dd className="font-medium text-[#17243A]">
+                    {selectedGeography.unit.source_name ?? 'Official boundary not yet loaded'}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="mt-1 text-[12px] leading-relaxed text-[#64748B]">
+                Andhra Pradesh State Overview. Official district/mandal/village boundary datasets have
+                not yet been imported.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

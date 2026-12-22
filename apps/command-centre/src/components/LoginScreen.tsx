@@ -21,15 +21,15 @@ export function LoginScreen() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
-      <div className="w-full max-w-md rounded-lg border border-slate-800 bg-slate-900 p-6 shadow-xl">
-        <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded bg-sky-950 text-sky-400">
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-slate-900">
+      <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-xl">
+        <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded bg-sky-50 text-sky-600">
             <ShieldAlert className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold tracking-wider text-slate-100">TRINETRA</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="text-base font-bold tracking-wider text-slate-900">TRINETRA</h1>
+            <p className="text-xs text-slate-600">
               Andhra Pradesh State Disaster Command Centre
             </p>
           </div>
@@ -37,7 +37,7 @@ export function LoginScreen() {
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label htmlFor="login-email" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="login-email" className="block text-xs font-medium text-slate-700">
               Official Email
             </label>
             <input
@@ -48,12 +48,12 @@ export function LoginScreen() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="officer@ap.gov.in"
-              className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
+              className="mt-1 w-full rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-600 focus:border-sky-300 focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="login-password" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="login-password" className="block text-xs font-medium text-slate-700">
               Password
             </label>
             <input
@@ -63,14 +63,14 @@ export function LoginScreen() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
+              className="mt-1 w-full rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-sky-300 focus:outline-none"
             />
           </div>
 
           {errorMsg && (
             <div
               role="alert"
-              className="rounded border border-rose-500/40 bg-rose-950/50 px-3 py-2 text-xs text-rose-200"
+              className="rounded border border-rose-500/40 bg-rose-50 px-3 py-2 text-xs text-rose-700"
             >
               {errorMsg}
             </div>

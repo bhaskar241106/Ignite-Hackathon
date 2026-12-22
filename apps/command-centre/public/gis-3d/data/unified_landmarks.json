@@ -1,0 +1,110 @@
+[
+  {
+    "name": "Kakinada Town Railway Station (CCT)",
+    "category": "Railways / Terminal",
+    "latitude": 16.9535,
+    "longitude": 82.2335,
+    "description": "Primary passenger railway terminal in downtown Kakinada."
+  },
+  {
+    "name": "Kakinada Port Railway Station (COA)",
+    "category": "Railways / Harbor Terminal",
+    "latitude": 16.9845,
+    "longitude": 82.268,
+    "description": "Deep water port rail terminus handling passenger expresses and freight."
+  },
+  {
+    "name": "Peddapuram Railway Station",
+    "category": "Railways / Local Station",
+    "latitude": 17.078,
+    "longitude": 82.138,
+    "description": "Local railway station serving Peddapuram and surrounding towns."
+  },
+  {
+    "name": "Kakinada APSRTC Central Bus Station (RTC Complex)",
+    "category": "Bus Terminal / State Transport",
+    "latitude": 16.961,
+    "longitude": 82.2385,
+    "description": "Interstate APSRTC bus terminus connecting all major cities across AP & Telangana."
+  },
+  {
+    "name": "Government General Hospital (GGH Kakinada)",
+    "category": "Hospitals / Tertiary Care",
+    "latitude": 16.972,
+    "longitude": 82.2395,
+    "description": "1,500-bed premier government teaching hospital and Level-1 trauma center."
+  },
+  {
+    "name": "Medicover Hospitals, Kakinada",
+    "category": "Hospitals / Multi-Specialty",
+    "latitude": 16.985,
+    "longitude": 82.241,
+    "description": "Advanced super-specialty hospital with 24/7 cardiac and critical care."
+  },
+  {
+    "name": "Apollo Specialty Hospital, Kakinada",
+    "category": "Hospitals / Multi-Specialty",
+    "latitude": 16.978,
+    "longitude": 82.245,
+    "description": "Premier multi-specialty healthcare center in Kakinada."
+  },
+  {
+    "name": "Kakinada Deep Water Port",
+    "category": "Maritime / Infrastructure",
+    "latitude": 16.984,
+    "longitude": 82.278,
+    "description": "Major deep water port handling petroleum, fertilizers, and cargo."
+  },
+  {
+    "name": "Kakinada District Collectorate",
+    "category": "Government / Administrative",
+    "latitude": 16.9891,
+    "longitude": 82.2475,
+    "description": "Administrative headquarters and Disaster Management Command Hub of Kakinada District."
+  },
+  {
+    "name": "JNTU Kakinada (JNTUK)",
+    "category": "University / Engineering",
+    "latitude": 16.9785,
+    "longitude": 82.2415,
+    "description": "Renowned technological university campus established in 1946."
+  },
+  {
+    "name": "Bhanugudi Junction",
+    "category": "Urban / Road Junction",
+    "latitude": 16.9805,
+    "longitude": 82.2382,
+    "description": "Major commercial road nexus connecting Main Road and Cinema Road."
+  },
+  {
+    "name": "Kakinada Beach & NTR Beach Promenade",
+    "category": "Coastal / Tourism",
+    "latitude": 17.0012,
+    "longitude": 82.261,
+    "description": "Scenic coastline on the Bay of Bengal and tourist beachfront."
+  },
+  {
+    "id": "raghu-lm-0",
+    "name": "Raghu Engineering College",
+    "category": "Raghu Engineering College / Campus",
+    "lat": 17.993506,
+    "lng": 83.416677,
+    "description": "Raghu Engineering College \u2014 Raghu Engineering College (Dakamarri)"
+  },
+  {
+    "id": "raghu-lm-1",
+    "name": "Vizianagaram Main Road",
+    "category": "Raghu Engineering College / Campus",
+    "lat": 18.015568,
+    "lng": 83.408573,
+    "description": "Vizianagaram Main Road \u2014 Raghu Engineering College (Dakamarri)"
+  },
+  {
+    "id": "raghu-lm-3",
+    "name": "Kotta cheruvu",
+    "category": "Raghu Engineering College / Campus",
+    "lat": 17.991154,
+    "lng": 83.421921,
+    "description": "Kotta cheruvu \u2014 Raghu Engineering College (Dakamarri)"
+  }
+]

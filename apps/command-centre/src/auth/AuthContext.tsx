@@ -49,19 +49,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { supabase, api } = clientBundle;
 
     const loadSession = async () => {
-      const { data, error } = await supabase.auth.getSession();
-      if (!mounted) return;
-      if (error || !data.session) {
-        setUser(null);
-        setStatus('unauthenticated');
-        return;
-      }
-      const ctxRes = await api.getCurrentUserContext();
-      if (!mounted) return;
-      if (ctxRes.ok) {
-        setUser(ctxRes.data);
-        setStatus('authenticated');
-      } else {
+      try {
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Session check timed out')), 6000),
+        );
+        const { data, error } = await Promise.race([
+          supabase.auth.getSession(),
+          timeoutPromise,
+        ]);
+        if (!mounted) return;
+        if (error || !data.session) {
+          setUser(null);
+          setStatus('unauthenticated');
+          return;
+        }
+        const ctxRes = await Promise.race([
+          api.getCurrentUserContext(),
+          timeoutPromise,
+        ]);
+        if (!mounted) return;
+        if (ctxRes.ok) {
+          setUser(ctxRes.data);
+          setStatus('authenticated');
+        } else {
+          setUser(null);
+          setStatus('unauthenticated');
+        }
+      } catch {
+        if (!mounted) return;
         setUser(null);
         setStatus('unauthenticated');
       }
@@ -71,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
+      if (event === 'INITIAL_SESSION') return;
       if (event === 'SIGNED_OUT' || !session) {
         setUser(null);
         setStatus('unauthenticated');

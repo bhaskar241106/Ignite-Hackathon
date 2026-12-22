@@ -37,7 +37,7 @@ export function CommandCentreLayout({
   const currentNav = COMMAND_CENTRE_NAV.find((n) => n.id === activeRoute);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F5F8FC] text-[#17243A]">
       <TopNavigation
         pageTitle={currentNav?.label ?? 'Overview'}
         user={user}
@@ -65,7 +65,7 @@ export function CommandCentreLayout({
           />
         </div>
 
-        <main className="flex-1 overflow-y-auto bg-slate-950 p-4">{children}</main>
+        <main className="flex-1 overflow-y-auto bg-[#F5F8FC] p-4 lg:p-5">{children}</main>
       </div>
     </div>
   );

@@ -144,7 +144,7 @@ export function CopilotView({
     sourceId: string,
   ) => {
     if (!onNavigateSource) return;
-    if (sourceType === 'incident') onNavigateSource('incidents', sourceId);
+    if (sourceType === 'incident') onNavigateSource('overview', sourceId);
     else if (sourceType === 'evidence') onNavigateSource('evidence-reports', sourceId);
     else if (sourceType === 'assessment') onNavigateSource('ai-assessment', sourceId);
     else if (sourceType === 'satellite_product') onNavigateSource('satellite-intelligence', sourceId);
@@ -152,9 +152,9 @@ export function CopilotView({
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-4">
-      <aside className="space-y-3 rounded border border-slate-800 bg-slate-900 p-3 text-xs">
+      <aside className="space-y-3 rounded border border-slate-200 bg-white p-3 text-xs">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold tracking-wider text-slate-300 uppercase">Conversations</h2>
+          <h2 className="font-semibold tracking-wider text-slate-700 uppercase">Conversations</h2>
           <button
             type="button"
             onClick={() => void handleNewConversation()}
@@ -178,8 +178,8 @@ export function CopilotView({
                 onClick={() => setActiveConv(c)}
                 className={`w-full rounded border px-2.5 py-2 text-left ${
                   activeConv?.id === c.id
-                    ? 'border-sky-500/50 bg-sky-950/30 text-slate-100'
-                    : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:bg-slate-800/40'
+                    ? 'border-sky-300 bg-sky-50 text-slate-900'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 <p className="truncate font-medium">{c.title}</p>
@@ -192,15 +192,15 @@ export function CopilotView({
         </ul>
       </aside>
 
-      <section className="flex flex-col space-y-3 rounded border border-slate-800 bg-slate-900 p-3 text-xs xl:col-span-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+      <section className="flex flex-col space-y-3 rounded border border-slate-200 bg-white p-3 text-xs xl:col-span-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
           <div>
-            <h2 className="font-semibold text-slate-100">TRINETRA Disaster Response Copilot</h2>
-            <p className="text-[11px] text-slate-400">
+            <h2 className="font-semibold text-slate-900">TRINETRA Disaster Response Copilot</h2>
+            <p className="text-[11px] text-slate-600">
               Evidence-grounded decision support. Never fabricates data or triggers autonomous emergency actions.
             </p>
           </div>
-          {feedbackNotice && <span className="text-[11px] text-emerald-400">{feedbackNotice}</span>}
+          {feedbackNotice && <span className="text-[11px] text-emerald-600">{feedbackNotice}</span>}
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -209,7 +209,7 @@ export function CopilotView({
               key={p}
               type="button"
               onClick={() => void handleSend(p)}
-              className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-slate-300 hover:border-sky-500/50 hover:text-sky-300"
+              className="rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 hover:border-sky-300 hover:text-sky-700"
             >
               {p}
             </button>
@@ -218,7 +218,7 @@ export function CopilotView({
 
         {error && <ErrorState message={error} />}
 
-        <div className="min-h-[300px] flex-1 space-y-3 overflow-y-auto rounded border border-slate-800 bg-slate-950 p-3">
+        <div className="min-h-[300px] flex-1 space-y-3 overflow-y-auto rounded border border-slate-200 bg-slate-50 p-3">
           {messages.length === 0 ? (
             <EmptyState
               title="Copilot ready"
@@ -230,22 +230,22 @@ export function CopilotView({
                 key={m.id}
                 className={`rounded border p-3 ${
                   m.role === 'user'
-                    ? 'ml-8 border-sky-500/30 bg-sky-950/20'
-                    : 'mr-8 border-slate-800 bg-slate-900'
+                    ? 'ml-8 border-sky-300 bg-sky-50'
+                    : 'mr-8 border-slate-200 bg-white'
                 }`}
               >
-                <div className="mb-1 flex items-center justify-between text-[10px] text-slate-400">
+                <div className="mb-1 flex items-center justify-between text-[10px] text-slate-600">
                   <span className="font-semibold uppercase">{m.role}</span>
                   <div className="flex items-center gap-2">
                     {m.provider_status && <StatusBadge status={m.provider_status} />}
                     <span>{new Date(m.created_at).toLocaleTimeString()}</span>
                   </div>
                 </div>
-                <p className="whitespace-pre-wrap text-slate-200">{m.content}</p>
+                <p className="whitespace-pre-wrap text-slate-800">{m.content}</p>
 
                 {m.copilot_response_sources && m.copilot_response_sources.length > 0 && (
-                  <div className="mt-2 border-t border-slate-800 pt-2">
-                    <p className="mb-1 text-[10px] font-semibold text-slate-400 uppercase">
+                  <div className="mt-2 border-t border-slate-200 pt-2">
+                    <p className="mb-1 text-[10px] font-semibold text-slate-600 uppercase">
                       Source Citations ({m.copilot_response_sources.length})
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -254,7 +254,7 @@ export function CopilotView({
                           key={src.id}
                           type="button"
                           onClick={() => handleSourceClick(src.source_type, src.source_id)}
-                          className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] text-sky-300 hover:border-sky-500"
+                          className="rounded border border-slate-300 bg-slate-50 px-2 py-0.5 text-[10px] text-sky-700 hover:border-sky-300"
                         >
                           [{src.source_type}] {src.source_label}
                         </button>
@@ -269,7 +269,7 @@ export function CopilotView({
                     <button
                       type="button"
                       onClick={() => void handleFeedback(m.id, 'helpful')}
-                      className="hover:text-emerald-400"
+                      className="hover:text-emerald-600"
                     >
                       Helpful
                     </button>
@@ -299,7 +299,7 @@ export function CopilotView({
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask TRINETRA Copilot about incidents, evidence, satellite data, or priorities..."
-            className="flex-1 rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500"
+            className="flex-1 rounded border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500"
           />
           <button
             type="submit"

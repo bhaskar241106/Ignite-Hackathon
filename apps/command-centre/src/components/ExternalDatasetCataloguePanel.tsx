@@ -29,11 +29,11 @@ export function ExternalDatasetCataloguePanel({
 
   return (
     <div className="space-y-4">
-      <section className="rounded border border-slate-800 bg-slate-900 p-3 text-xs">
-        <h3 className="font-semibold tracking-wider text-slate-300 uppercase">
+      <section className="rounded border border-slate-200 bg-white p-3 text-xs">
+        <h3 className="font-semibold tracking-wider text-slate-700 uppercase">
           External Dataset Catalogue & Provenance
         </h3>
-        <p className="mt-1 text-[11px] text-slate-400">
+        <p className="mt-1 text-[11px] text-slate-600">
           Tracks source, licence, reference date, and actual import status (distinguishing investigated from imported).
         </p>
 
@@ -50,15 +50,15 @@ export function ExternalDatasetCataloguePanel({
             {datasets.map((ds) => (
               <li
                 key={ds.id}
-                className="rounded border border-slate-800 bg-slate-950/70 p-2.5 text-[11px]"
+                className="rounded border border-slate-200 bg-slate-50 p-2.5 text-[11px]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-100">{ds.dataset_title}</span>
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300 uppercase">
+                  <span className="font-semibold text-slate-900">{ds.dataset_title}</span>
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-amber-700 uppercase">
                     {ds.import_status}
                   </span>
                 </div>
-                <p className="mt-1 text-slate-400">
+                <p className="mt-1 text-slate-600">
                   Source: {ds.source_name} • Licence: {ds.licence_info ?? 'Verify'}
                   {ds.spatial_resolution_m ? ` • ${ds.spatial_resolution_m}m` : ''}
                 </p>
@@ -72,33 +72,33 @@ export function ExternalDatasetCataloguePanel({
       </section>
 
       {exposure && (
-        <section className="rounded border border-slate-800 bg-slate-900 p-3 text-xs">
-          <h3 className="font-semibold tracking-wider text-slate-300 uppercase">
+        <section className="rounded border border-slate-200 bg-white p-3 text-xs">
+          <h3 className="font-semibold tracking-wider text-slate-700 uppercase">
             Spatial Exposure Baseline (2 km Sample Query)
           </h3>
-          <p className="mt-1 text-[11px] text-slate-400">{exposure.provenance_note}</p>
+          <p className="mt-1 text-[11px] text-slate-600">{exposure.provenance_note}</p>
           <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
-            <div className="rounded border border-slate-800 bg-slate-950 p-2">
-              <dt className="text-slate-400">Mapped Buildings</dt>
-              <dd className="font-mono text-sm font-semibold text-slate-100">
+            <div className="rounded border border-slate-200 bg-slate-50 p-2">
+              <dt className="text-slate-600">Mapped Buildings</dt>
+              <dd className="font-mono text-sm font-semibold text-slate-900">
                 {exposure.mapped_building_footprints}
               </dd>
             </div>
-            <div className="rounded border border-slate-800 bg-slate-950 p-2">
-              <dt className="text-slate-400">Road Segments</dt>
-              <dd className="font-mono text-sm font-semibold text-slate-100">
+            <div className="rounded border border-slate-200 bg-slate-50 p-2">
+              <dt className="text-slate-600">Road Segments</dt>
+              <dd className="font-mono text-sm font-semibold text-slate-900">
                 {exposure.nearby_road_segments} ({exposure.nearby_road_length_m}m)
               </dd>
             </div>
-            <div className="rounded border border-slate-800 bg-slate-950 p-2">
-              <dt className="text-slate-400">Healthcare Facilities</dt>
-              <dd className="font-mono text-sm font-semibold text-slate-100">
+            <div className="rounded border border-slate-200 bg-slate-50 p-2">
+              <dt className="text-slate-600">Healthcare Facilities</dt>
+              <dd className="font-mono text-sm font-semibold text-slate-900">
                 {exposure.nearby_healthcare_facilities}
               </dd>
             </div>
-            <div className="rounded border border-slate-800 bg-slate-950 p-2">
-              <dt className="text-slate-400">Water Features</dt>
-              <dd className="font-mono text-sm font-semibold text-slate-100">
+            <div className="rounded border border-slate-200 bg-slate-50 p-2">
+              <dt className="text-slate-600">Water Features</dt>
+              <dd className="font-mono text-sm font-semibold text-slate-900">
                 {exposure.nearby_water_features}
               </dd>
             </div>

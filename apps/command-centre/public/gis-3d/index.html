@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <link rel="stylesheet" href="/gis-3d/cesium/Widgets/widgets.css">
+  <script src="/gis-3d/cesium/Cesium.js"></script>
+
+    <script type="module" crossorigin src="/gis-3d/assets/index-CWcvDbi1.js?v=raghu3"></script>
+    <link rel="stylesheet" crossorigin href="/gis-3d/assets/index-CgMZJIpy.css">
+  </head>
+  <body>
+    <div id="app-container">
+      <!-- 3D Globe WebGL Container -->
+      <div id="cesium-container"></div>
+
+  <script type="module" crossorigin src="/gis-3d/assets/index-CWcvDbi1.js?v=raghu2"></script>
+  <link rel="stylesheet" crossorigin href="/gis-3d/assets/index-CgMZJIpy.css">
+</head>
+
+<body>
+  <div id="app-container">
+    <!-- 3D Globe WebGL Container -->
+    <div id="cesium-container"></div>
+
+    <!-- TOP BAR -->
+    <header id="top-bar">
+      <div class="top-left">
+        <span class="brand-badge-ref">HERO 3D</span>
+        <span class="brand-sub-ref">Emergency Operations</span>
+      </div>
+
+      <div class="top-center">
+        <div id="search-container"></div>
+      </div>
+
+      <div class="top-right">
+        <button class="top-btn" id="btn-fullscreen" title="Toggle Fullscreen">⛶ Fullscreen</button>
+      </div>
+    </header>
+
+    <!-- LEFT FLOATING LAYER MANAGEMENT PANEL -->
+    <div id="left-panel-container"></div>
+
+    <!-- FLOATING VERTICAL LEVEL SELECTOR (Floors / Slicing) -->
+    <div id="level-selector-container"></div>
+
+    <!-- RIGHT FLOATING AREA OF INTEREST & INSPECTOR -->
+    <div id="right-panel-container"></div>
+
+    <!-- BOTTOM RIGHT: PARCEL CONTEXT (2D Footprint Mini-Map) -->
+    <div id="bottom-right-container"></div>
+
+    <!-- BOTTOM CENTER: FLOATING MAP CONTROLS -->
+    <div id="floating-controls-container"></div>
+
+    <!-- BOTTOM GIS STATUS BAR -->
+    <footer id="bottom-status-bar">
+      <div class="status-left">
+        <div class="status-entry">
+          <span class="entry-val highlight" id="bottom-building-badge">Loading buildings…</span>
+        </div>
+      </div>
+
+      <div class="status-right">
+        <div class="status-entry">
+          <span class="entry-label">DATA:</span>
+          <span class="entry-val">OSM, Esri, SCR</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Initial Loading Screen Overlay -->
+    <div id="loading-overlay">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loading-text">Initializing 3D GIS Platform...</div>
+      <div class="loading-sub" id="loading-sub">Loading buildings, roads and facilities…</div>
+    </div>
+  </div>
+
+
+</body>
+
+</html>

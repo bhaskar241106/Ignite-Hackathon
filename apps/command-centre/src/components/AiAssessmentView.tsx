@@ -77,18 +77,18 @@ export function AiAssessmentView({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-800 bg-slate-900 p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 bg-white p-3 text-xs">
         <div>
-          <h2 className="font-semibold text-slate-100">
+          <h2 className="font-semibold text-slate-900">
             Multimodal AI Assessment & Response Prioritisation
           </h2>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-600">
             AI outputs are separated from officer-verified facts. Confidence is calculated independently from priority.
           </p>
         </div>
         {config && (
-          <div className="rounded border border-slate-800 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-300">
-            <span className="font-semibold text-slate-200">{config.config_name}</span>:{' '}
+          <div className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] text-slate-700">
+            <span className="font-semibold text-slate-800">{config.config_name}</span>:{' '}
             Human exposure {Math.round(config.human_exposure_weight * 100)}% •{' '}
             Infrastructure exposure {Math.round(config.infrastructure_impact_weight * 100)}% •{' '}
             Hazard severity {Math.round(config.hazard_severity_weight * 100)}% •{' '}
@@ -98,8 +98,8 @@ export function AiAssessmentView({
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="rounded border border-slate-800 bg-slate-900 p-3 text-xs xl:col-span-2">
-          <h3 className="mb-2 font-semibold tracking-wider text-slate-300 uppercase">
+        <div className="rounded border border-slate-200 bg-white p-3 text-xs xl:col-span-2">
+          <h3 className="mb-2 font-semibold tracking-wider text-slate-700 uppercase">
             Versioned Assessments ({assessments.length})
           </h3>
           {loading && <LoadingState message="Loading multimodal assessments..." />}
@@ -119,15 +119,15 @@ export function AiAssessmentView({
                     onClick={() => setSelected(a)}
                     className={`flex w-full items-center justify-between rounded border p-3 text-left ${
                       selected?.id === a.id
-                        ? 'border-sky-500/50 bg-sky-950/30'
-                        : 'border-slate-800 bg-slate-950/60 hover:bg-slate-800/40'
+                        ? 'border-sky-300 bg-sky-50'
+                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
                     }`}
                   >
                     <div>
-                      <p className="font-semibold text-slate-100">
+                      <p className="font-semibold text-slate-900">
                         {a.explanation?.assessment_headline ?? `${a.disaster_type ?? 'Disaster'} Assessment`}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">
+                      <p className="mt-0.5 text-[11px] text-slate-600">
                         Confidence: {a.confidence_category ?? 'N/A'} (
                         {a.confidence_score != null ? a.confidence_score : 'N/A'}) • Completeness:{' '}
                         {a.data_completeness != null ? `${Math.round(a.data_completeness * 100)}%` : 'N/A'}
@@ -141,8 +141,8 @@ export function AiAssessmentView({
           )}
         </div>
 
-        <aside className="rounded border border-slate-800 bg-slate-900 p-3 text-xs">
-          <h3 className="font-semibold tracking-wider text-slate-300 uppercase">
+        <aside className="rounded border border-slate-200 bg-white p-3 text-xs">
+          <h3 className="font-semibold tracking-wider text-slate-700 uppercase">
             Assessment & Human Oversight
           </h3>
           {!selected ? (
@@ -172,11 +172,11 @@ export function AiAssessmentView({
                   { label: 'Access difficulty', weight: wAccess, score: a100 },
                 ];
                 return (
-                  <div className="space-y-1.5 rounded border border-slate-800 bg-slate-950 p-2.5 text-[11px]">
-                    <p className="font-semibold text-slate-200">
+                  <div className="space-y-1.5 rounded border border-slate-200 bg-slate-50 p-2.5 text-[11px]">
+                    <p className="font-semibold text-slate-800">
                       Priority Score: {total100}/100 ({rp.composite_priority_score})
                     </p>
-                    <ul className="space-y-1 text-slate-400">
+                    <ul className="space-y-1 text-slate-600">
                       {rows.map((row) => (
                         <li key={row.label} className="flex justify-between">
                           <span>
@@ -196,7 +196,7 @@ export function AiAssessmentView({
               })()}
 
               {selected.explanation?.uncertainty && selected.explanation.uncertainty.length > 0 && (
-                <div className="rounded border border-amber-500/40 bg-amber-950/30 p-2 text-[11px] text-amber-200">
+                <div className="rounded border border-amber-500/40 bg-amber-50 p-2 text-[11px] text-amber-800">
                   <p className="font-semibold">Uncertainty Factors:</p>
                   {selected.explanation.uncertainty.map((u, idx) => (
                     <p key={idx}>• {u}</p>
@@ -205,8 +205,8 @@ export function AiAssessmentView({
               )}
 
               {canReview && (
-                <div className="space-y-2 border-t border-slate-800 pt-2">
-                  <h4 className="font-semibold text-slate-300">Human Verification & Escalation</h4>
+                <div className="space-y-2 border-t border-slate-200 pt-2">
+                  <h4 className="font-semibold text-slate-700">Human Verification & Escalation</h4>
                   <select
                     aria-label="Review decision"
                     value={decision}
@@ -215,7 +215,7 @@ export function AiAssessmentView({
                         e.target.value as 'confirmed' | 'rejected' | 'needs_verification' | 'escalated',
                       )
                     }
-                    className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+                    className="w-full rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900"
                   >
                     <option value="confirmed">Confirm Observation</option>
                     <option value="needs_verification">Request Field Verification</option>
@@ -227,7 +227,7 @@ export function AiAssessmentView({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Human review rationale..."
-                    className="w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+                    className="w-full rounded border border-slate-300 bg-slate-50 px-2 py-1 text-slate-900"
                   />
                   <button
                     type="button"
@@ -236,16 +236,16 @@ export function AiAssessmentView({
                   >
                     Submit Human Review
                   </button>
-                  {feedback && <p className="text-[11px] text-slate-300">{feedback}</p>}
+                  {feedback && <p className="text-[11px] text-slate-700">{feedback}</p>}
                 </div>
               )}
 
-              <div className="border-t border-slate-800 pt-2">
-                <h4 className="font-semibold text-slate-300">Review History ({reviews.length})</h4>
+              <div className="border-t border-slate-200 pt-2">
+                <h4 className="font-semibold text-slate-700">Review History ({reviews.length})</h4>
                 {reviews.map((r) => (
-                  <div key={r.id} className="mt-1 rounded border border-slate-800 bg-slate-950 p-2 text-[11px]">
+                  <div key={r.id} className="mt-1 rounded border border-slate-200 bg-slate-50 p-2 text-[11px]">
                     <StatusBadge status={r.decision} />
-                    <p className="mt-1 text-slate-300">{r.notes}</p>
+                    <p className="mt-1 text-slate-700">{r.notes}</p>
                     <p className="text-[10px] text-slate-500">
                       {r.profiles?.full_name ?? 'Reviewer'} • {new Date(r.created_at).toLocaleString()}
                     </p>
