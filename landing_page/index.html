@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TriNetra — Andhra Pradesh Disaster Intelligence</title>
+  <meta name="description" content="TriNetra unifies satellite radar, offline field evidence, mesh relays, and auditable triage for Andhra Pradesh." />
+  <meta name="theme-color" content="#FAF5EB" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' fill='%23111111'/%3E%3Crect x='4' y='5' width='24' height='4' fill='%23FFD02F'/%3E%3Crect x='13' y='9' width='6' height='4' fill='%23FFAF00'/%3E%3Crect x='13' y='13' width='6' height='4' fill='%23FF8205'/%3E%3Crect x='13' y='17' width='6' height='4' fill='%23FA500F'/%3E%3Crect x='13' y='21' width='6' height='5' fill='%23E10500'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       TriNetra — Mistral AI Pixel Geometry & Kinetic Scroll Choreography
+       Exact 6-stop Mistral pixel spectrum + sharp editorial grids (zero neons)
+       ========================================================================== */
+    :root {
+      --canvas: #FAF5EB;
+      --band-alt: #F2EBD9;
+      --surface: #FFFFFF;
+      --ink: #111111;
+      --muted: #514F4B;
+      --border: rgba(17, 17, 17, 0.14);
+      --border-strong: rgba(17, 17, 17, 0.30);
+
+      /* Iconic Mistral 6-Stop Pixel Palette */
+      --px-butter: #FFE47A;
+      --px-canary: #FFD02F;
+      --px-amber: #FFAF00;
+      --px-tangerine: #FF8205;
+      --px-coral: #FA500F;
+      --px-crimson: #E10500;
+
+      /* High-contrast accessible badge inks */
+      --ink-on-yellow: #3B2B00;
+      --ink-on-coral: #6E1C00;
+      --sage-soft: #E3EFE8;
+      --sage-ink: #1C4E36;
+      --sage-dark: #7BB89E;
+
+      /* Obsidian Contrast Band */
+      --obsidian: #141414;
+      --obsidian-card: #1C1C1C;
+      --obsidian-inset: #101010;
+      --obsidian-ink: #FAF5EB;
+      --obsidian-muted: #B4AEA3;
+      --border-dark: rgba(255, 255, 255, 0.14);
+      --border-dark-strong: rgba(255, 255, 255, 0.30);
+
+      --shadow-pixel: 4px 4px 0 #111111;
+      --shadow-card: 0 2px 6px rgba(17, 17, 17, 0.04), 0 18px 34px -18px rgba(17, 17, 17, 0.12);
+      --shadow-hover: 0 12px 24px rgba(17, 17, 17, 0.08), 0 26px 46px -18px rgba(17, 17, 17, 0.18);
+
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring: cubic-bezier(0.2, 1.35, 0.4, 1);
+      --max-w: 1280px;
+      --gutter: clamp(1.15rem, 4vw, 3.25rem);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.55;
+      overflow-x: clip;
+    }
+
+    ::selection { background: var(--px-canary); color: var(--ink); }
+    .bg-obsidian ::selection { background: var(--px-coral); color: #FFFFFF; }
+
+    :focus-visible { outline: 2px solid var(--px-coral); outline-offset: 2px; }
+    .bg-obsidian :focus-visible { outline-color: var(--px-canary); }
+
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; height: auto; }
+    button, input { font-family: inherit; }
+    button { cursor: pointer; }
+
+    main section[id] { scroll-margin-top: 76px; }
+
+    /* Subtle architectural dot-pixel paper grid */
+    .pixel-grid-bg {
+      background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin-inline: auto;
+      padding-inline: var(--gutter);
+      position: relative;
+      z-index: 2;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .bg-obsidian .mono { color: var(--obsidian-muted); }
+
+    .section-pad {
+      padding-block: clamp(4rem, 7.5vw, 6.5rem);
+      position: relative;
+      overflow-x: clip;
+    }
+    .bg-alt { background: var(--band-alt); }
+    .bg-obsidian { background: var(--obsidian); color: var(--obsidian-ink); }
+
+    /* Top Pixel Scroll Progress */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--px-butter) 0%, var(--px-canary) 22%, var(--px-amber) 44%, var(--px-tangerine) 66%, var(--px-coral) 84%, var(--px-crimson) 100%);
+      transform-origin: left;
+      transform: scaleX(0);
+      z-index: 250;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       SIGNATURE MISTRAL PIXEL SKYLINE & INTERACTIVE MOSAIC
+       ========================================================================== */
+    .pixel-skyline {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      grid-template-rows: repeat(5, 18px);
+      gap: 0;
+      user-select: none;
+      position: relative;
+      z-index: 1;
+    }
+    @media (max-width: 720px) {
+      .pixel-skyline {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-rows: repeat(5, 14px);
+      }
+      .pixel-skyline .px-cell[data-mobile-hide="1"] { display: none; }
+    }
+
+    .px-cell {
+      width: 100%;
+      height: 100%;
+      transition: transform 0.28s var(--spring), filter 0.2s ease, opacity 0.25s ease;
+      transform-origin: center bottom;
+    }
+    .px-cell.is-lit:hover {
+      transform: scaleY(1.24);
+      filter: brightness(1.06);
+      z-index: 2;
+    }
+    .px-cell.is-pulsing {
+      animation: pxWave 0.65s var(--spring) both;
+    }
+    @keyframes pxWave {
+      0%   { transform: scaleY(1); }
+      45%  { transform: scaleY(1.48); filter: brightness(1.1); }
+      100% { transform: scaleY(1); }
+    }
+
+    /* ==========================================================================
+       1. HEADER (Mistral Crisp Nav + Pixel Mark + Sign In -> ./signin.html)
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 150;
+      background: rgba(250, 245, 235, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+    }
+    .site-header.is-dark {
+      background: rgba(20, 20, 20, 0.94);
+      border-bottom-color: var(--border-dark);
+      color: var(--obsidian-ink);
+    }
+    .site-header.is-dark .nav-links a { color: var(--obsidian-muted); }
+    .site-header.is-dark .nav-links a:hover,
+    .site-header.is-dark .nav-links a.is-active { color: var(--obsidian-ink); }
+    .site-header.is-dark .nav-cta { background: var(--px-canary); color: var(--ink); border-color: var(--px-canary); }
+    .site-header.is-dark .nav-cta:hover { background: var(--px-amber); border-color: var(--px-amber); box-shadow: 3px 3px 0 var(--px-coral); }
+    .site-header.is-dark .mobile-btn { background: #1D1D1D; border-color: var(--border-dark-strong); color: var(--obsidian-ink); }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      height: 66px;
+    }
+
+    .brand { display: inline-flex; align-items: center; gap: 0.65rem; flex-shrink: 0; }
+    .brand-title { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: -0.025em; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-links a {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      position: relative;
+      padding-block: 0.25rem;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--px-coral);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.25s var(--ease);
+    }
+    .nav-links a:hover, .nav-links a.is-active { color: var(--ink); }
+    .nav-links a:hover::after, .nav-links a.is-active::after { transform: scaleX(1); }
+
+    .nav-actions { display: flex; align-items: center; gap: 0.6rem; flex-shrink: 0; }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.54rem 1.15rem;
+      background: var(--ink);
+      color: #FFFFFF;
+      border: 1.5px solid var(--ink);
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.25s var(--spring), box-shadow 0.25s var(--spring), background-color 0.2s ease;
+    }
+    .nav-cta:hover {
+      background: var(--px-coral);
+      border-color: var(--ink);
+      color: #FFFFFF;
+      transform: translate(-2px, -2px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .mobile-btn {
+      display: none;
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 3px;
+      background: var(--surface);
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+    }
+
+    .mobile-drawer {
+      display: none;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0.75rem var(--gutter) 1.25rem;
+    }
+    .mobile-drawer.is-open { display: block; }
+    .mobile-drawer a {
+      display: block;
+      padding: 0.68rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+    @media (max-width: 780px) {
+      .nav-links { display: none; }
+      .mobile-btn { display: inline-flex; }
+    }
+
+    /* ==========================================================================
+       2. HERO — Mistral Pixel Horizon + Tactile TriNetra Plate (#top)
+       ========================================================================== */
+    .hero-section {
+      position: relative;
+      padding-top: clamp(2.5rem, 5vw, 4.5rem);
+      padding-bottom: 0;
+      overflow: hidden;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.05fr);
+      gap: clamp(2rem, 5vw, 4.5rem);
+      align-items: center;
+      padding-bottom: clamp(2.5rem, 5vw, 4rem);
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.34rem 0.75rem;
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      background: var(--px-butter);
+      color: var(--ink-on-yellow);
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      margin-bottom: 1.35rem;
+    }
+    .eyebrow-pixels {
+      display: inline-grid;
+      grid-template-columns: repeat(3, 5px);
+      gap: 2px;
+    }
+    .eyebrow-pixels i { display: block; width: 5px; height: 5px; }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(2.65rem, 5.1vw, 4.6rem);
+      line-height: 0.99;
+      letter-spacing: -0.04em;
+      text-wrap: balance;
+      margin: 0 0 1.25rem;
+    }
+
+    .hero-sub {
+      font-size: clamp(1rem, 1.25vw, 1.12rem);
+      color: var(--muted);
+      max-width: 44ch;
+      margin: 0 0 1.85rem;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 1.9rem;
+    }
+
+    .btn-pixel-solid {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.88rem 1.55rem;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 0.9rem;
+      font-weight: 700;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring), background-color 0.2s ease;
+    }
+    .btn-pixel-solid:hover {
+      background: var(--px-coral);
+      transform: translate(-4px, -4px);
+      box-shadow: var(--shadow-pixel);
+    }
+
+    .btn-pixel-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.88rem 1.35rem;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring), background-color 0.2s ease;
+    }
+    .btn-pixel-outline:hover {
+      background: var(--px-canary);
+      transform: translate(-4px, -4px);
+      box-shadow: var(--shadow-pixel);
+    }
+
+    .btn-pixel-ghost {
+      padding: 0.5rem 0.85rem;
+      background: transparent;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--ink);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-pixel-ghost:hover { background: var(--px-butter); border-style: solid; border-color: var(--ink); }
+
+    /* Clean 2x2 Metric Pills */
+    .metric-pills {
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+      gap: 0.5rem;
+    }
+    @media (max-width: 480px) {
+      .metric-pills { display: flex; flex-wrap: wrap; }
+    }
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 0.75rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+    .metric-pill strong {
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      color: var(--ink-on-coral);
+    }
+
+    /* Sharp Architectural Hero Cartographic Frame */
+    .plate-card {
+      margin: 0;
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      padding: 0.85rem;
+      box-shadow: 6px 6px 0 var(--ink);
+      position: relative;
+    }
+    .plate-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      padding: 0.05rem 0.15rem 0.55rem;
+    }
+    .plate-canvas {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--ink);
+      cursor: crosshair;
+      background: var(--canvas);
+    }
+    #heroPlateImg {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      will-change: transform;
+      transition: transform 0.25s linear;
+    }
+
+    /* Subtle pixel matrix overlay on hero plate hover */
+    .plate-pixel-grid {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background-image:
+        linear-gradient(to right, rgba(17, 17, 17, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 17, 17, 0.12) 1px, transparent 1px);
+      background-size: 32px 32px;
+      transition: opacity 0.25s ease;
+    }
+    .plate-canvas.is-tracking .plate-pixel-grid { opacity: 1; }
+
+    .crosshair-x, .crosshair-y {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(17, 17, 17, 0.35);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .crosshair-x { left: 0; right: 0; height: 1px; top: 50%; }
+    .crosshair-y { top: 0; bottom: 0; width: 1px; left: 50%; }
+    .plate-canvas.is-tracking .crosshair-x,
+    .plate-canvas.is-tracking .crosshair-y { opacity: 1; }
+
+    .coord-pill {
+      position: absolute;
+      left: 0.7rem;
+      bottom: 0.7rem;
+      background: var(--ink);
+      color: var(--px-butter);
+      border-radius: 2px;
+      padding: 0.26rem 0.62rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      pointer-events: none;
+    }
+
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    /* ==========================================================================
+       2B. KINETIC SCROLL STATEMENT BAND (Obsidian + Stepped Pixel Accent)
+       ========================================================================== */
+    .kinetic-band {
+      background: var(--obsidian);
+      color: var(--obsidian-ink);
+      border-top: 2px solid var(--ink);
+      border-bottom: 2px solid var(--ink);
+      position: relative;
+      height: 175vh;
+    }
+    .kinetic-sticky {
+      position: sticky;
+      top: 66px;
+      height: calc(100vh - 66px);
+      height: calc(100svh - 66px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-inline: var(--gutter);
+      overflow: hidden;
+    }
+    .kinetic-inner {
+      max-width: var(--max-w);
+      width: 100%;
+      margin-inline: auto;
+      display: grid;
+      gap: clamp(0.75rem, 2vw, 1.5rem);
+    }
+    .kinetic-line {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(2.6rem, 7.6vw, 7.2rem);
+      line-height: 0.92;
+      letter-spacing: -0.045em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      will-change: transform;
+    }
+    .kinetic-line.is-accent {
+      display: flex;
+      align-items: center;
+      gap: 0.35em;
+      color: var(--px-canary);
+    }
+    .kinetic-pixel-bar {
+      display: inline-grid;
+      grid-template-columns: repeat(6, 1fr);
+      height: 0.24em;
+      width: 1.8em;
+      flex-shrink: 0;
+    }
+    .kinetic-pixel-bar span:nth-child(1) { background: var(--px-butter); }
+    .kinetic-pixel-bar span:nth-child(2) { background: var(--px-canary); }
+    .kinetic-pixel-bar span:nth-child(3) { background: var(--px-amber); }
+    .kinetic-pixel-bar span:nth-child(4) { background: var(--px-tangerine); }
+    .kinetic-pixel-bar span:nth-child(5) { background: var(--px-coral); }
+    .kinetic-pixel-bar span:nth-child(6) { background: var(--px-crimson); }
+
+    .kinetic-sub {
+      max-width: 44ch;
+      font-size: clamp(1rem, 1.4vw, 1.25rem);
+      color: var(--obsidian-muted);
+      margin: 0.6rem 0 0;
+    }
+
+    @media (max-width: 780px) {
+      .kinetic-band { height: auto; }
+      .kinetic-sticky { position: static; height: auto; padding-block: 4.5rem 3.5rem; }
+      .kinetic-line { white-space: normal; font-size: clamp(2.2rem, 10vw, 3.6rem); }
+    }
+
+    /* ==========================================================================
+       SHARED SECTION HEADS
+       ========================================================================== */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.25rem 2.5rem;
+      margin-bottom: clamp(2rem, 4vw, 3rem);
+    }
+    .section-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(2rem, 3.8vw, 3.05rem);
+      line-height: 1.03;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+      margin: 0.45rem 0 0;
+      max-width: 22ch;
+    }
+    .section-sub { margin: 0; color: var(--muted); max-width: 40ch; font-size: 0.95rem; }
+    .bg-obsidian .section-sub { color: var(--obsidian-muted); }
+
+    .reveal-up {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.48s var(--ease), transform 0.52s var(--ease);
+      transition-delay: var(--d, 0s);
+    }
+    .reveal-up.is-visible { opacity: 1; transform: translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal-up { opacity: 1; transform: none; transition: none; }
+      #heroPlateImg, .glide-card, .rail-strip, .kinetic-line { transform: none !important; }
+      .px-cell.is-pulsing { animation: none; }
+    }
+
+    /* ==========================================================================
+       3. CHAPTER 2 — Scroll-Linked Lateral Cards + Sticky Horizontal Rail
+       ========================================================================== */
+    .segmented-switch {
+      display: inline-flex;
+      padding: 0.25rem;
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: 3px;
+      gap: 0.25rem;
+    }
+    .seg-btn {
+      padding: 0.45rem 0.95rem;
+      border: none;
+      border-radius: 2px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+    }
+    .seg-btn[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
+
+    .glide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.4rem;
+      padding-block: 0.5rem 1rem;
+    }
+
+    .glide-card {
+      text-align: left;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      background: var(--surface);
+      padding: clamp(1.5rem, 2.8vw, 2.15rem);
+      box-shadow: 4px 4px 0 rgba(17, 17, 17, 0.08);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      will-change: transform, opacity;
+      transition: box-shadow 0.25s var(--spring), transform 0.25s var(--spring);
+    }
+    .glide-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 6px;
+      background: var(--p-bar, var(--px-canary));
+    }
+    .glide-card[data-pcard="0"] { --p-bar: var(--px-canary); }
+    .glide-card[data-pcard="1"] { --p-bar: var(--px-amber); }
+    .glide-card[data-pcard="2"] { --p-bar: var(--px-tangerine); }
+    .glide-card[data-pcard="3"] { --p-bar: var(--px-coral); }
+
+    .glide-card:hover { box-shadow: 6px 6px 0 var(--ink); }
+    .glide-card.is-fixed { border-color: var(--sage-ink); }
+    .glide-card.is-fixed::before { background: var(--sage-ink); }
+    .glide-card.is-flipping .p-card-text { opacity: 0; transform: translateY(4px); }
+
+    .p-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; }
+    .p-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--band-alt);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .glide-card.is-fixed .p-icon-box { background: var(--sage-soft); color: var(--sage-ink); border-color: var(--sage-ink); }
+
+    .p-mode-pill {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.62rem;
+      border-radius: 2px;
+      white-space: nowrap;
+      background: var(--px-butter);
+      color: var(--ink-on-yellow);
+    }
+    .glide-card.is-fixed .p-mode-pill { background: var(--sage-soft); color: var(--sage-ink); }
+
+    .p-card-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.12; margin: 0; letter-spacing: -0.025em; }
+    .p-card-text { margin: 0; font-size: 0.94rem; color: var(--muted); transition: opacity 0.16s ease, transform 0.16s ease; }
+    .glide-card.is-fixed .p-card-text { color: var(--ink); }
+    .p-card-hint { margin-top: auto; font-family: var(--font-mono); font-size: 0.66rem; color: var(--muted); }
+
+    @media (max-width: 780px) { .glide-grid { grid-template-columns: 1fr; } }
+
+    /* Part B: Sticky Vertical-to-Horizontal 5-Card Gliding Rail */
+    .rail-section { margin-top: clamp(3.5rem, 6vw, 5.5rem); }
+    .rail-track { height: 220vh; position: relative; }
+    .rail-sticky { position: sticky; top: 84px; overflow: clip; padding-block: 1.25rem; }
+
+    .rail-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem 2rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .rail-meter { display: flex; align-items: center; gap: 0.75rem; min-width: 220px; }
+    .rail-meter-bar {
+      flex: 1;
+      height: 8px;
+      border: 1px solid var(--ink);
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .rail-meter-fill {
+      height: 100%;
+      width: 15%;
+      background: linear-gradient(90deg, var(--px-canary), var(--px-amber), var(--px-tangerine), var(--px-coral), var(--px-crimson));
+      transition: width 0.08s linear;
+    }
+
+    .rail-viewport {
+      overflow: clip;
+      margin-inline: -10px;
+      padding: 14px 10px 32px;
+    }
+    .rail-strip { display: flex; gap: 1.45rem; width: max-content; will-change: transform; }
+
+    .rail-card {
+      width: clamp(300px, 34vw, 410px);
+      flex-shrink: 0;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      background: var(--surface);
+      padding: 1.75rem 1.65rem;
+      box-shadow: 4px 4px 0 rgba(17, 17, 17, 0.08);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring);
+    }
+    .rail-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 6px;
+      background: var(--r-bar, var(--px-canary));
+    }
+    .rail-card[data-step="0"] { --r-bar: var(--px-butter); }
+    .rail-card[data-step="1"] { --r-bar: var(--px-canary); }
+    .rail-card[data-step="2"] { --r-bar: var(--px-amber); }
+    .rail-card[data-step="3"] { --r-bar: var(--px-tangerine); }
+    .rail-card[data-step="4"] { --r-bar: var(--px-coral); }
+
+    .rail-card.is-focus {
+      transform: translateY(-4px);
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+
+    .rail-step-tag { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; color: var(--ink-on-coral); letter-spacing: 0.06em; }
+    .rail-card-title { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; letter-spacing: -0.025em; margin: 0; }
+    .rail-card-desc { margin: 0; font-size: 0.94rem; color: var(--muted); }
+    .rail-card-rule {
+      margin-top: auto;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink);
+    }
+
+    @media (max-width: 820px) {
+      .rail-track { height: auto; }
+      .rail-sticky { position: static; overflow: visible; padding-block: 0; }
+      .rail-viewport {
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: 10px;
+        -webkit-overflow-scrolling: touch;
+        margin-inline: 0;
+        padding: 14px 10px 28px;
+      }
+      .rail-card { width: 82vw; max-width: 340px; scroll-snap-align: start; }
+      .rail-meter { display: none; }
+    }
+
+    /* ==========================================================================
+       4. CHAPTER 3 — Connected Ecosystem (#ecosystem)
+       ========================================================================== */
+    .eco-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: clamp(1.75rem, 4vw, 3rem);
+      align-items: start;
+    }
+
+    .app-card-stack { display: grid; gap: 0.9rem; }
+
+    .app-card {
+      text-align: left;
+      width: 100%;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      padding: 1.25rem 1.4rem;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.24s var(--spring), box-shadow 0.24s var(--spring), border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .app-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: var(--px-coral);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .app-card:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--ink); border-color: var(--ink); }
+    .app-card[aria-expanded="true"] {
+      border-color: var(--ink);
+      background: #FFFDF8;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .app-card[aria-expanded="true"]::before { opacity: 1; }
+
+    .app-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .app-card-name { font-family: var(--font-display); font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+
+    .app-card-idx {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 0.22rem 0.6rem;
+      border-radius: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--px-butter);
+      color: var(--ink-on-yellow);
+    }
+    .app-card[data-app="1"] .app-card-idx { background: var(--px-canary); color: var(--ink-on-yellow); }
+    .app-card[data-app="2"] .app-card-idx { background: #FCEAE4; color: var(--ink-on-coral); }
+
+    .app-card-body { display: none; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border); }
+    .app-card[aria-expanded="true"] .app-card-body { display: block; }
+    .app-card-desc { margin: 0 0 0.85rem; font-size: 0.92rem; color: var(--muted); }
+
+    .spec-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .spec-pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.22rem 0.58rem;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: var(--band-alt);
+      color: var(--ink);
+    }
+
+    .field-plate-card {
+      margin: 0;
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      padding: 0.85rem;
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+    .field-plate-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border: 1px solid var(--ink);
+    }
+    .field-card-foot {
+      padding: 0.8rem 0.2rem 0.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+    }
+
+    .shared-badge {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 0.45rem 0.88rem;
+      border: 1px solid var(--sage-ink);
+      border-radius: 2px;
+      background: var(--sage-soft);
+      color: var(--sage-ink);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    @media (max-width: 940px) { .eco-grid { grid-template-columns: 1fr; } }
+
+    /* ==========================================================================
+       5. CHAPTER 4 — Obsidian Radar & Triage Band (#radar-triage)
+       ========================================================================== */
+    .obsidian-cards { display: grid; gap: 1.85rem; }
+
+    .dark-card {
+      background: var(--obsidian-card);
+      border: 1.5px solid var(--border-dark-strong);
+      border-radius: 4px;
+      padding: clamp(1.25rem, 3vw, 2.15rem);
+    }
+
+    .radar-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1rem;
+      margin-bottom: 1.1rem;
+    }
+    .layer-toggles { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+    .layer-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 0.85rem;
+      border: 1px solid var(--border-dark-strong);
+      border-radius: 3px;
+      background: transparent;
+      color: var(--obsidian-muted);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      transition: all 0.2s ease;
+    }
+    .layer-btn:hover { color: var(--obsidian-ink); border-color: var(--obsidian-ink); }
+    .layer-btn[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.10);
+      color: var(--obsidian-ink);
+      border-color: var(--px-canary);
+    }
+
+    .swatch { width: 8px; height: 8px; display: inline-block; }
+
+    .wipe-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 490px;
+      overflow: hidden;
+      border: 1.5px solid var(--border-dark-strong);
+      user-select: none;
+      touch-action: pan-y;
+      cursor: ew-resize;
+    }
+
+    .wipe-base-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    .vector-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .v-layer { opacity: 0; transition: opacity 0.3s ease; }
+    .v-layer.is-on { opacity: 1; }
+
+    .wipe-cloud-layer {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 46% 0 0);
+      background: #1B2126;
+      pointer-events: none;
+    }
+    .wipe-optical-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0.65) brightness(0.95) contrast(1.02);
+      opacity: 0.92;
+    }
+    .cloud-deck-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .cloud-stamp, .sar-stamp {
+      position: absolute;
+      top: 0.85rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 2px;
+      background: rgba(20, 20, 20, 0.90);
+      color: var(--obsidian-ink);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .cloud-stamp { left: 0.85rem; }
+    .sar-stamp { right: 0.85rem; border: 1px solid var(--border-dark-strong); }
+
+    .wipe-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem 1rem;
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-dark);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--obsidian-muted);
+    }
+    .wipe-legend-tag { color: var(--obsidian-ink); }
+
+    .wipe-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 54%;
+      width: 2px;
+      background: var(--px-canary);
+      transform: translateX(-50%);
+      z-index: 10;
+      outline: none;
+    }
+    .wipe-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 2px;
+      background: var(--obsidian);
+      border: 2px solid var(--px-canary);
+      color: var(--obsidian-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .radar-cross-x, .radar-cross-y {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(250, 245, 235, 0.25);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 6;
+    }
+    .radar-cross-x { left: 0; right: 0; height: 1px; }
+    .radar-cross-y { top: 0; bottom: 0; width: 1px; }
+    .wipe-viewport.is-hovering .radar-cross-x,
+    .wipe-viewport.is-hovering .radar-cross-y { opacity: 1; }
+
+    @media (max-width: 640px) {
+      .cloud-stamp, .sar-stamp { display: none; }
+      .wipe-viewport { aspect-ratio: 4 / 3; }
+    }
+
+    /* Priority Triage Workbench */
+    .triage-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem 1.5rem;
+      margin-bottom: 1.4rem;
+    }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+    .preset-pill {
+      padding: 0.42rem 0.85rem;
+      border: 1px solid var(--border-dark-strong);
+      border-radius: 3px;
+      background: transparent;
+      color: var(--obsidian-muted);
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      transition: all 0.2s ease;
+    }
+    .preset-pill:hover { color: var(--obsidian-ink); border-color: var(--obsidian-ink); }
+    .preset-pill[aria-pressed="true"] {
+      background: var(--px-canary);
+      color: var(--ink);
+      border-color: var(--px-canary);
+      font-weight: 700;
+    }
+
+    .triage-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
+      gap: 1.4rem;
+      align-items: stretch;
+    }
+
+    .sliders-panel {
+      display: grid;
+      gap: 1.1rem;
+      padding: 1.3rem;
+      background: var(--obsidian-inset);
+      border: 1px solid var(--border-dark);
+      border-radius: 4px;
+    }
+
+    .factor-control { display: grid; gap: 0.45rem; transition: opacity 0.25s ease; }
+    .factor-control.is-off { opacity: 0.46; }
+    .factor-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+    .factor-check { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+    .factor-check input { accent-color: var(--px-canary); width: 15px; height: 15px; cursor: pointer; }
+    .factor-weight { font-family: var(--font-mono); font-size: 0.7rem; color: var(--obsidian-muted); }
+    .factor-val { font-family: var(--font-mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--obsidian-ink); }
+
+    input[type="range"].tactile-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 0;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].tactile-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 2px;
+      background: var(--obsidian-ink);
+      border: 2px solid var(--px-coral);
+      cursor: grab;
+    }
+    input[type="range"].tactile-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 2px;
+      background: var(--obsidian-ink);
+      border: 2px solid var(--px-coral);
+      cursor: grab;
+    }
+    input[type="range"].tactile-slider:disabled { cursor: not-allowed; }
+
+    .score-panel {
+      padding: 1.45rem;
+      background: var(--obsidian-inset);
+      border: 1px solid var(--border-dark);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.15rem;
+    }
+
+    .big-score {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(3rem, 5vw, 4.25rem);
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--obsidian-ink);
+    }
+
+    .score-bar-track { height: 7px; background: rgba(255, 255, 255, 0.12); margin-top: 0.85rem; overflow: hidden; }
+    .score-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--px-butter), var(--px-canary), var(--px-amber), var(--px-coral));
+      transition: width 0.3s var(--ease);
+    }
+
+    .denom-note {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.55;
+      color: var(--obsidian-ink);
+      padding-left: 0.8rem;
+      border-left: 2px solid var(--px-canary);
+    }
+
+    .confidence-line {
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border-dark);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--obsidian-muted);
+    }
+
+    @media (max-width: 900px) { .triage-grid { grid-template-columns: 1fr; } }
+
+    /* ==========================================================================
+       FOOTER — Mistral Interactive Pixel Mosaic Horizon
+       ========================================================================== */
+    .site-footer {
+      border-top: 2px solid var(--ink);
+      background: var(--band-alt);
+    }
+    .footer-inner {
+      padding-block: 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem 1.5rem;
+    }
+    .footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
+    .footer-rc {
+      padding: 0.25rem 0.65rem;
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      background: var(--px-butter);
+      color: var(--ink-on-yellow);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+    .footer-btn {
+      padding: 0.38rem 0.85rem;
+      border-radius: 3px;
+      border: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      transition: transform 0.22s var(--spring), box-shadow 0.22s var(--spring), background-color 0.2s ease;
+    }
+    .footer-btn:hover { background: var(--px-coral); transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- ======================================================================
+       1. Minimal Sticky Header (Clean TriNetra Pixel Mark + Sign In -> ./signin.html)
+       ====================================================================== -->
+  <header class="site-header" id="siteHeader">
+    <div class="container nav-bar">
+      <a class="brand" href="#top" aria-label="TriNetra Home">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" fill="#111111" />
+          <rect x="4" y="5" width="24" height="4" fill="#FFD02F" />
+          <rect x="13" y="9" width="6" height="4" fill="#FFAF00" />
+          <rect x="13" y="13" width="6" height="4" fill="#FF8205" />
+          <rect x="13" y="17" width="6" height="4" fill="#FA500F" />
+          <rect x="13" y="21" width="6" height="5" fill="#E10500" />
+        </svg>
+        <span class="brand-title">TriNetra</span>
+      </a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="#story">Story</a></li>
+          <li><a href="#ecosystem">Ecosystem</a></li>
+          <li><a href="#radar-triage">Radar</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="nav-cta" href="./signin.html">Sign In →</a>
+        <button class="mobile-btn" id="mobileBtn" type="button" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open menu">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <line x1="2" y1="5" x2="16" y2="5" stroke="currentColor" stroke-width="1.8" />
+            <line x1="2" y1="9" x2="16" y2="9" stroke="currentColor" stroke-width="1.8" />
+            <line x1="2" y1="13" x2="16" y2="13" stroke="currentColor" stroke-width="1.8" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#story">Story</a>
+      <a href="#ecosystem">Ecosystem</a>
+      <a href="#radar-triage">Radar &amp; Triage</a>
+      <a href="./signin.html">Sign In →</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ====================================================================
+         2. CHAPTER 1 — Mistral Pixel Horizon Hero (#top)
+         ==================================================================== -->
+    <section class="hero-section pixel-grid-bg" id="top">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-eyebrow">
+              <span class="eyebrow-pixels" aria-hidden="true">
+                <i style="background:#FFD02F;"></i>
+                <i style="background:#FF8205;"></i>
+                <i style="background:#E10500;"></i>
+              </span>
+              <span>TRINETRA · ANDHRA PRADESH</span>
+            </div>
+            <h1 class="hero-title">Disaster intelligence. Grounded in truth.</h1>
+            <p class="hero-sub">
+              TriNetra unifies all-weather satellite radar, offline field evidence, mesh relays, and auditable triage for Andhra Pradesh.
+            </p>
+            <div class="hero-ctas">
+              <a class="btn-pixel-solid" href="./signin.html">Sign In →</a>
+              <a class="btn-pixel-outline" href="#story">Explore ↓</a>
+              <button class="btn-pixel-ghost" id="pulsePixelsBtn" type="button">Pulse Grid</button>
+            </div>
+            <div class="metric-pills" aria-label="Platform metrics">
+              <span class="metric-pill"><strong data-count="1">1</strong> Command Centre</span>
+              <span class="metric-pill"><strong data-count="3">3</strong> Connected Apps</span>
+              <span class="metric-pill"><strong data-count="4">4</strong> FastAPI Pipelines</span>
+              <span class="metric-pill"><strong data-count="18">18</strong> Core Modules</span>
+            </div>
+          </div>
+
+          <figure class="plate-card">
+            <div class="plate-bar">
+              <span>GODAVARI–KRISHNA DELTA BASELINE</span>
+              <span>EPSG:4326 · UTM 44N</span>
+            </div>
+            <div class="plate-canvas" id="heroCanvas">
+              <img
+                id="heroPlateImg"
+                src="./assets/hero-coastal-topo.png"
+                alt="Cartographic relief and bathymetry map of the Andhra Pradesh coast and Krishna-Godavari delta"
+              />
+              <div class="plate-pixel-grid" aria-hidden="true"></div>
+              <div class="crosshair-x" id="heroCrossX" aria-hidden="true"></div>
+              <div class="crosshair-y" id="heroCrossY" aria-hidden="true"></div>
+              <span class="coord-pill" id="heroCoordReadout">15.9129° N · 79.7400° E</span>
+            </div>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Iconic Interactive Mistral Pixel Skyline -->
+      <div class="pixel-skyline" id="heroPixelSkyline" aria-hidden="true"></div>
+    </section>
+
+    <!-- ====================================================================
+         2B. KINETIC SCROLL STATEMENT BAND
+         ==================================================================== -->
+    <section class="kinetic-band" id="kineticBand" aria-label="Core Platform Statement">
+      <div class="kinetic-sticky">
+        <div class="kinetic-inner">
+          <span class="mono" style="color: var(--px-canary);">UNIFIED STATE COMMAND</span>
+          <div class="kinetic-line" id="kLine1">ONE COMMAND.</div>
+          <div class="kinetic-line is-accent" id="kLine2">
+            <span class="kinetic-pixel-bar" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+            <span>ZERO BLIND SPOTS.</span>
+          </div>
+          <p class="kinetic-sub">
+            From SAR backscatter to offline SQLite outboxes and TRN1 SMS relays—every decision traces back to observed evidence.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         3. CHAPTER 2 — Scroll-Driven Lateral Cards + Sticky Horizontal Rail
+         ==================================================================== -->
+    <section class="section-pad bg-alt" id="story">
+      <div class="container">
+        <div class="section-head">
+          <div class="reveal-up">
+            <span class="mono">01 · SCROLL CHOREOGRAPHY</span>
+            <h2 class="section-title">Four blind spots, closed in motion.</h2>
+          </div>
+          <div class="segmented-switch reveal-up" role="group" aria-label="Toggle all cards between Blind Spots and TriNetra Fix">
+            <button class="seg-btn" id="globalBlindBtn" type="button" aria-pressed="true">Blind Spots</button>
+            <button class="seg-btn" id="globalFixBtn" type="button" aria-pressed="false">TriNetra Fix</button>
+          </div>
+        </div>
+
+        <!-- Part A: Scroll-Linked Lateral Glide Cards -->
+        <div class="glide-grid" id="glideGrid">
+          <button class="glide-card" type="button" data-pcard="0" data-dir="left" aria-pressed="false">
+            <div class="p-card-top">
+              <span class="p-icon-box" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="3" width="7" height="7" />
+                  <rect x="14" y="3" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" />
+                  <rect x="14" y="14" width="7" height="7" />
+                </svg>
+              </span>
+              <span class="p-mode-pill">01 · BLIND SPOT</span>
+            </div>
+            <h3 class="p-card-title">Fragmented Feeds</h3>
+            <p class="p-card-text">Siloed district spreadsheets delay statewide triage and split dispatch.</p>
+            <span class="p-card-hint">Click card to inspect TriNetra fix →</span>
+          </button>
+
+          <button class="glide-card" type="button" data-pcard="1" data-dir="left" aria-pressed="false">
+            <div class="p-card-top">
+              <span class="p-icon-box" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M5 17a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.4A3.5 3.5 0 1 1 18 17H5Z" />
+                  <line x1="2" y1="2" x2="22" y2="22" />
+                </svg>
+              </span>
+              <span class="p-mode-pill">02 · BLIND SPOT</span>
+            </div>
+            <h3 class="p-card-title">Cloud &amp; Dead Zones</h3>
+            <p class="p-card-text">Cyclone cloud cover blinds optical imagery while floods sever cellular towers.</p>
+            <span class="p-card-hint">Click card to inspect TriNetra fix →</span>
+          </button>
+
+          <button class="glide-card" type="button" data-pcard="2" data-dir="right" aria-pressed="false">
+            <div class="p-card-top">
+              <span class="p-icon-box" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <polygon points="12 3 21 19 3 19" />
+                  <line x1="12" y1="9" x2="12" y2="14" />
+                  <circle cx="12" cy="17" r="0.8" fill="currentColor" />
+                </svg>
+              </span>
+              <span class="p-mode-pill">03 · BLIND SPOT</span>
+            </div>
+            <h3 class="p-card-title">Exposure ≠ Damage</h3>
+            <p class="p-card-text">Building footprint flood overlaps estimate exposure, never confirmed collapse.</p>
+            <span class="p-card-hint">Click card to inspect TriNetra fix →</span>
+          </button>
+
+          <button class="glide-card" type="button" data-pcard="3" data-dir="right" aria-pressed="false">
+            <div class="p-card-top">
+              <span class="p-icon-box" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </span>
+              <span class="p-mode-pill">04 · BLIND SPOT</span>
+            </div>
+            <h3 class="p-card-title">Opaque Triage</h3>
+            <p class="p-card-text">Black-box urgency scores hide missing data and distort rescue dispatch.</p>
+            <span class="p-card-hint">Click card to inspect TriNetra fix →</span>
+          </button>
+        </div>
+
+        <!-- Part B: Sticky Vertical-to-Horizontal 5-Card Gliding Rail -->
+        <div class="rail-section">
+          <div class="rail-track" id="railTrack">
+            <div class="rail-sticky">
+              <div class="rail-header">
+                <div>
+                  <span class="mono">02 · FIVE PHASES IN MOTION</span>
+                  <h3 class="section-title" style="font-size:clamp(1.75rem, 3vw, 2.5rem);">Scroll horizontally through the storm lifecycle.</h3>
+                </div>
+                <div class="rail-meter">
+                  <span class="mono" id="railStageLabel">01 / 05</span>
+                  <div class="rail-meter-bar"><div class="rail-meter-fill" id="railMeterFill"></div></div>
+                </div>
+              </div>
+
+              <div class="rail-viewport" id="railViewport">
+                <div class="rail-strip" id="railStrip">
+                  <article class="rail-card is-focus" data-step="0">
+                    <span class="rail-step-tag">01 · BEFORE DISASTER</span>
+                    <h4 class="rail-card-title">Baseline Readiness</h4>
+                    <p class="rail-card-desc">WorldPop 100m, Microsoft building footprints, OSM roads, shelters, and Copernicus DEM indexed in PostGIS.</p>
+                    <div class="rail-card-rule">Rule I · Observed ≠ Estimated exposure</div>
+                  </article>
+
+                  <article class="rail-card" data-step="1">
+                    <span class="rail-step-tag">02 · DURING IMPACT</span>
+                    <h4 class="rail-card-title">All-Weather Capture</h4>
+                    <p class="rail-card-desc">Sentinel-1 SAR pierces cyclone cloud decks while field officers seal GPS evidence in local SQLite.</p>
+                    <div class="rail-card-rule">Offline · Wi-Fi Direct &amp; TRN1 SMS relays</div>
+                  </article>
+
+                  <article class="rail-card" data-step="2">
+                    <span class="rail-step-tag">03 · IMMEDIATE AFTERMATH</span>
+                    <h4 class="rail-card-title">Ranked Triage</h4>
+                    <p class="rail-card-desc">Transparent 0–100 priority scoring with explicit missing-factor exclusion and 6-dimension confidence.</p>
+                    <div class="rail-card-rule">Rule II · Zero fabrication of gaps</div>
+                  </article>
+
+                  <article class="rail-card" data-step="3">
+                    <span class="rail-step-tag">04 · RECOVERY</span>
+                    <h4 class="rail-card-title">Delta Tracking</h4>
+                    <p class="rail-card-desc">Multi-temporal SAR and optical NDWI/MNDWI water-change polygons track receding inundation.</p>
+                    <div class="rail-card-rule">CRS · EPSG:32644 metric area</div>
+                  </article>
+
+                  <article class="rail-card" data-step="4">
+                    <span class="rail-step-tag">05 · ARCHIVE</span>
+                    <h4 class="rail-card-title">Versioned Audit</h4>
+                    <p class="rail-card-desc">Immutable weight snapshots and signed provenance trails preserve cross-cyclone historical comparisons.</p>
+                    <div class="rail-card-rule">Rule III · Open engineering boundaries</div>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         4. CHAPTER 3 — Connected Ecosystem (#ecosystem)
+         ==================================================================== -->
+    <section class="section-pad pixel-grid-bg" id="ecosystem">
+      <div class="container">
+        <div class="section-head">
+          <div class="reveal-up">
+            <span class="mono">03 · CONNECTED ECOSYSTEM</span>
+            <h2 class="section-title">Three applications, one canonical truth.</h2>
+          </div>
+          <p class="section-sub">
+            State command, offline survey, and mesh relay share one PostGIS backend.
+          </p>
+        </div>
+
+        <div class="eco-grid">
+          <div class="app-card-stack">
+            <button class="app-card reveal-up" type="button" aria-expanded="true" data-app="0">
+              <div class="app-card-head">
+                <span class="app-card-name">Web State Command Centre</span>
+                <span class="app-card-idx">01 · HQ</span>
+              </div>
+              <div class="app-card-body">
+                <p class="app-card-desc">Map-first statewide cockpit for PostGIS drill-downs, 3D Cesium GIS, SAR rasters, and hazard intelligence.</p>
+                <div class="spec-pills">
+                  <span class="spec-pill">React 19</span>
+                  <span class="spec-pill">MapLibre &amp; 3D GIS</span>
+                  <span class="spec-pill">16 Modules</span>
+                </div>
+              </div>
+            </button>
+
+            <button class="app-card reveal-up" type="button" aria-expanded="false" data-app="1" style="--d:0.04s;">
+              <div class="app-card-head">
+                <span class="app-card-name">Field Intelligence App</span>
+                <span class="app-card-idx">02 · FIELD</span>
+              </div>
+              <div class="app-card-body">
+                <p class="app-card-desc">Offline-first Android survey app sealing GPS media in an eight-table SQLite outbox.</p>
+                <div class="spec-pills">
+                  <span class="spec-pill">Expo SQLite</span>
+                  <span class="spec-pill">SHA-256 Media</span>
+                  <span class="spec-pill">Sync Engine</span>
+                </div>
+              </div>
+            </button>
+
+            <button class="app-card reveal-up" type="button" aria-expanded="false" data-app="2" style="--d:0.08s;">
+              <div class="app-card-head">
+                <span class="app-card-name">Emergency Communication App</span>
+                <span class="app-card-idx">03 · MESH</span>
+              </div>
+              <div class="app-card-body">
+                <p class="app-card-desc">Native Kotlin multi-hop relay bridging blackouts over Wi-Fi Direct and TRN1 SMS.</p>
+                <div class="spec-pills">
+                  <span class="spec-pill">Kotlin Compose</span>
+                  <span class="spec-pill">Wi-Fi Direct</span>
+                  <span class="spec-pill">TRN1 SMS Codec</span>
+                </div>
+              </div>
+            </button>
+
+            <div>
+              <span class="shared-badge">PostgreSQL + PostGIS · Supabase Auth &amp; RLS · Realtime</span>
+            </div>
+          </div>
+
+          <figure class="field-plate-card reveal-up" style="--d:0.06s;">
+            <img
+              src="./assets/field-dispatch.png"
+              alt="Monsoon coastal flood survey with metric gauge post, rugged tablet map, and open field notebook"
+            />
+            <figcaption class="field-card-foot">
+              <span class="mono">FIG. 02 · COASTAL FIELD SURVEY</span>
+              <span class="mono">OFFLINE SQLITE CAPTURE</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         5. CHAPTER 4 — Obsidian Radar & Triage Showcase (#radar-triage)
+         ==================================================================== -->
+    <section class="section-pad bg-obsidian" id="radar-triage">
+      <div class="container">
+        <div class="section-head">
+          <div class="reveal-up">
+            <span class="mono">04 · RADAR &amp; TRIAGE</span>
+            <h2 class="section-title">All-weather radar and auditable triage.</h2>
+          </div>
+          <p class="section-sub">
+            Drag the hairline divider to pierce cloud cover, then test transparent priority weights.
+          </p>
+        </div>
+
+        <div class="obsidian-cards">
+          <div class="dark-card reveal-up">
+            <div class="radar-toolbar">
+              <div class="layer-toggles" role="group" aria-label="Cartographic vector overlays">
+                <button class="layer-btn" type="button" data-layer="flood" aria-pressed="true">
+                  <span class="swatch" style="background: var(--px-canary);"></span>
+                  <span>SAR Flood Candidates</span>
+                </button>
+                <button class="layer-btn" type="button" data-layer="roads" aria-pressed="true">
+                  <span class="swatch" style="background: var(--px-coral);"></span>
+                  <span>Road Cutoffs</span>
+                </button>
+                <button class="layer-btn" type="button" data-layer="relays" aria-pressed="false">
+                  <span class="swatch" style="background: var(--sage-dark);"></span>
+                  <span>Field Relays</span>
+                </button>
+              </div>
+              <span class="mono" id="radarCursorCoord">HOVER MAP · LAT / LON</span>
+            </div>
+
+            <div class="wipe-viewport" id="wipeViewport" aria-label="Interactive cloud vs SAR flood comparison">
+              <img
+                class="wipe-base-img"
+                src="./assets/sar-hydrology.png"
+                alt="Sentinel-1 SAR hydrological relief and flood extent plate"
+              />
+
+              <svg class="vector-overlay" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <g class="v-layer is-on" id="layer-flood">
+                  <path d="M590,340 C650,310 730,318 790,350 C855,384 910,360 955,390 C920,455 835,480 740,455 C665,435 615,390 590,340 Z"
+                        fill="rgba(255, 208, 47, 0.16)" stroke="#FFD02F" stroke-width="1.5" stroke-dasharray="5 4" />
+                  <path d="M840,190 C910,165 980,210 1015,270 C970,305 900,295 855,250 Z"
+                        fill="rgba(255, 208, 47, 0.14)" stroke="#FFD02F" stroke-width="1.4" stroke-dasharray="5 4" />
+                </g>
+                <g class="v-layer is-on" id="layer-roads">
+                  <path d="M460,290 L615,355 L745,330" fill="none" stroke="#FA500F" stroke-width="2" stroke-dasharray="6 4" />
+                  <g transform="translate(615,355)">
+                    <circle r="7" fill="#141414" stroke="#FA500F" stroke-width="2" />
+                    <line x1="-3.5" y1="-3.5" x2="3.5" y2="3.5" stroke="#FA500F" stroke-width="1.5" />
+                    <line x1="3.5" y1="-3.5" x2="-3.5" y2="3.5" stroke="#FA500F" stroke-width="1.5" />
+                  </g>
+                  <g transform="translate(745,330)">
+                    <circle r="7" fill="#141414" stroke="#FA500F" stroke-width="2" />
+                    <line x1="-3.5" y1="-3.5" x2="3.5" y2="3.5" stroke="#FA500F" stroke-width="1.5" />
+                    <line x1="3.5" y1="-3.5" x2="-3.5" y2="3.5" stroke="#FA500F" stroke-width="1.5" />
+                  </g>
+                </g>
+                <g class="v-layer" id="layer-relays">
+                  <path d="M510,435 L680,470 L895,430" fill="none" stroke="#7BB89E" stroke-width="1.4" stroke-dasharray="3 5" />
+                  <g transform="translate(510,435)"><circle r="11" fill="none" stroke="#7BB89E" stroke-width="1" stroke-dasharray="2 3" /><circle r="4" fill="#7BB89E" /></g>
+                  <g transform="translate(680,470)"><circle r="11" fill="none" stroke="#7BB89E" stroke-width="1" stroke-dasharray="2 3" /><circle r="4" fill="#7BB89E" /></g>
+                  <g transform="translate(895,430)"><circle r="11" fill="none" stroke="#7BB89E" stroke-width="1" stroke-dasharray="2 3" /><circle r="4" fill="#7BB89E" /></g>
+                </g>
+              </svg>
+
+              <div class="wipe-cloud-layer" id="wipeCloudLayer" aria-hidden="true">
+                <img class="wipe-optical-img" src="./assets/hero-coastal-topo.png" alt="" />
+                <svg class="cloud-deck-svg" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice">
+                  <defs>
+                    <filter id="cloudBlur" x="-20%" y="-20%" width="140%" height="140%">
+                      <feGaussianBlur stdDeviation="24" />
+                    </filter>
+                    <radialGradient id="cycloneSwirl" cx="38%" cy="46%" r="58%">
+                      <stop offset="0%" stop-color="#FAF5EB" stop-opacity="0.60" />
+                      <stop offset="48%" stop-color="#E6DFD3" stop-opacity="0.44" />
+                      <stop offset="80%" stop-color="#C8C1B5" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#1B2126" stop-opacity="0.05" />
+                    </radialGradient>
+                  </defs>
+                  <rect width="1200" height="675" fill="url(#cycloneSwirl)" />
+                  <g filter="url(#cloudBlur)">
+                    <ellipse cx="260" cy="210" rx="340" ry="125" transform="rotate(-14 260 210)" fill="#FAF5EB" fill-opacity="0.52" />
+                    <ellipse cx="480" cy="340" rx="360" ry="145" transform="rotate(-18 480 340)" fill="#EFE9DD" fill-opacity="0.48" />
+                    <ellipse cx="190" cy="480" rx="300" ry="130" transform="rotate(8 190 480)" fill="#E4DDD0" fill-opacity="0.42" />
+                    <ellipse cx="640" cy="180" rx="280" ry="105" transform="rotate(-8 640 180)" fill="#FAF5EB" fill-opacity="0.36" />
+                    <ellipse cx="520" cy="540" rx="320" ry="110" transform="rotate(-10 520 540)" fill="#DCD5C7" fill-opacity="0.36" />
+                  </g>
+                  <g stroke="#111111" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="5 5" fill="none">
+                    <path d="M90,260 C260,150 480,170 670,295" />
+                    <path d="M120,410 C300,320 510,335 710,430" />
+                    <circle cx="380" cy="310" r="145" />
+                    <circle cx="380" cy="310" r="240" />
+                  </g>
+                </svg>
+                <span class="cloud-stamp">OPTICAL · CLOUD OBSCURED</span>
+              </div>
+              <span class="sar-stamp">SENTINEL-1 SAR · FLOOD EXTENT</span>
+
+              <div class="radar-cross-x" id="radarCrossX" aria-hidden="true"></div>
+              <div class="radar-cross-y" id="radarCrossY" aria-hidden="true"></div>
+
+              <div class="wipe-handle" id="wipeHandle" role="slider" tabindex="0" aria-label="Radar comparison wipe" aria-valuemin="5" aria-valuemax="95" aria-valuenow="54">
+                <div class="wipe-knob" aria-hidden="true">↔</div>
+              </div>
+            </div>
+
+            <div class="wipe-legend">
+              <span class="wipe-legend-tag">◀ OPTICAL · CLOUD OBSCURED</span>
+              <span>DRAG HAIRLINE TO COMPARE</span>
+              <span class="wipe-legend-tag">SENTINEL-1 SAR · FLOOD EXTENT ▶</span>
+            </div>
+          </div>
+
+          <div class="dark-card reveal-up" style="--d:0.06s;">
+            <div class="triage-top">
+              <div>
+                <span class="mono">TRINETRA_PRIORITY_V2</span>
+                <h3 style="font-family:var(--font-display); font-size:1.75rem; font-weight:700; letter-spacing:-0.025em; margin:0.2rem 0 0;">Priority Triage Workbench</h3>
+              </div>
+              <div class="preset-row" role="group" aria-label="Triage presets">
+                <button class="preset-pill" type="button" data-preset="coastal" aria-pressed="true">Coastal Mandal</button>
+                <button class="preset-pill" type="button" data-preset="missing" aria-pressed="false">Missing Access Data</button>
+                <button class="preset-pill" type="button" data-preset="surge" aria-pressed="false">Corroborated Surge</button>
+              </div>
+            </div>
+
+            <div class="triage-grid">
+              <div class="sliders-panel">
+                <div class="factor-control" data-key="human">
+                  <div class="factor-head">
+                    <label class="factor-check">
+                      <input type="checkbox" checked data-enable="human" />
+                      <span>Human exposure</span>
+                      <span class="factor-weight">30%</span>
+                    </label>
+                    <span class="factor-val" id="val-human">82</span>
+                  </div>
+                  <input class="tactile-slider" type="range" min="0" max="100" value="82" data-slider="human" aria-label="Human exposure score" />
+                </div>
+
+                <div class="factor-control" data-key="infra">
+                  <div class="factor-head">
+                    <label class="factor-check">
+                      <input type="checkbox" checked data-enable="infra" />
+                      <span>Infrastructure exposure</span>
+                      <span class="factor-weight">25%</span>
+                    </label>
+                    <span class="factor-val" id="val-infra">74</span>
+                  </div>
+                  <input class="tactile-slider" type="range" min="0" max="100" value="74" data-slider="infra" aria-label="Infrastructure exposure score" />
+                </div>
+
+                <div class="factor-control" data-key="hazard">
+                  <div class="factor-head">
+                    <label class="factor-check">
+                      <input type="checkbox" checked data-enable="hazard" />
+                      <span>Hazard severity</span>
+                      <span class="factor-weight">25%</span>
+                    </label>
+                    <span class="factor-val" id="val-hazard">84</span>
+                  </div>
+                  <input class="tactile-slider" type="range" min="0" max="100" value="84" data-slider="hazard" aria-label="Hazard severity score" />
+                </div>
+
+                <div class="factor-control" data-key="access">
+                  <div class="factor-head">
+                    <label class="factor-check">
+                      <input type="checkbox" checked data-enable="access" />
+                      <span>Access difficulty</span>
+                      <span class="factor-weight">20%</span>
+                    </label>
+                    <span class="factor-val" id="val-access">62</span>
+                  </div>
+                  <input class="tactile-slider" type="range" min="0" max="100" value="62" data-slider="access" aria-label="Access difficulty score" />
+                </div>
+              </div>
+
+              <div class="score-panel">
+                <div>
+                  <span class="mono">PRIORITY RANKING (0–100)</span>
+                  <div class="big-score" id="triageScore">76.5</div>
+                  <div class="score-bar-track"><div class="score-bar-fill" id="triageBar" style="width:76.5%;"></div></div>
+                </div>
+                <div class="denom-note" id="denomNote">
+                  Active Denominator: 1.00 (4/4) · Missing factors are excluded, never zeroed.
+                </div>
+                <div class="confidence-line">
+                  Separate 6-dim confidence · <span style="color:var(--px-canary);">is_calibrated_probability: false</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="pixel-skyline" id="footerPixelSkyline" aria-hidden="true"></div>
+    <div class="container footer-inner">
+      <div class="brand">
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" fill="#111111" />
+          <rect x="4" y="5" width="24" height="4" fill="#FFD02F" />
+          <rect x="13" y="9" width="6" height="4" fill="#FFAF00" />
+          <rect x="13" y="13" width="6" height="4" fill="#FF8205" />
+          <rect x="13" y="17" width="6" height="4" fill="#FA500F" />
+          <rect x="13" y="21" width="6" height="5" fill="#E10500" />
+        </svg>
+        <span class="brand-title">TriNetra</span>
+      </div>
+      <div class="footer-actions">
+        <span class="footer-rc">v1.0.0-rc1</span>
+        <a class="footer-btn" href="./signin.html">Sign In →</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* --------------------------------------------------------------------
+         1. Iconic Mistral Pixel Skyline Generator & Interactive Ripple
+         -------------------------------------------------------------------- */
+      var PIXEL_PALETTE = ['#FFE47A', '#FFD02F', '#FFAF00', '#FF8205', '#FA500F', '#E10500'];
+      // Asymmetric stepped skyline heights per column (0..5 rows lit from bottom up)
+      var SKYLINE_PROFILE = [1, 2, 1, 3, 2, 4, 3, 5, 4, 2, 3, 1, 2, 4, 5, 3, 2, 1, 3, 4, 2, 3, 2, 1];
+
+      function buildPixelSkyline(containerId, invertBottom) {
+        var el = document.getElementById(containerId);
+        if (!el) return;
+        el.innerHTML = '';
+        for (var r = 0; r < 5; r++) {
+          for (var c = 0; c < 24; c++) {
+            var cell = document.createElement('div');
+            cell.className = 'px-cell';
+            if (c >= 12) cell.setAttribute('data-mobile-hide', '1');
+            var rowFromBottom = invertBottom ? r : (4 - r);
+            var h = SKYLINE_PROFILE[c];
+            if (rowFromBottom < h) {
+              var colorIdx = Math.min(PIXEL_PALETTE.length - 1, Math.max(0, 5 - rowFromBottom - (c % 2)));
+              cell.style.background = PIXEL_PALETTE[colorIdx];
+              cell.classList.add('is-lit');
+              cell.setAttribute('data-col', String(c));
+            } else if (rowFromBottom === h && (c % 3 === 0)) {
+              cell.style.background = PIXEL_PALETTE[0];
+              cell.style.opacity = '0.45';
+              cell.classList.add('is-lit');
+              cell.setAttribute('data-col', String(c));
+            }
+            el.appendChild(cell);
+          }
+        }
+      }
+
+      buildPixelSkyline('heroPixelSkyline', false);
+      buildPixelSkyline('footerPixelSkyline', true);
+
+      function triggerPixelRipple(containerId) {
+        if (reducedMotion) return;
+        var el = document.getElementById(containerId);
+        if (!el) return;
+        var cells = el.querySelectorAll('.px-cell.is-lit');
+        cells.forEach(function (cell) {
+          cell.classList.remove('is-pulsing');
+          void cell.offsetWidth;
+          var col = parseInt(cell.getAttribute('data-col') || '0', 10);
+          cell.style.animationDelay = (col * 24) + 'ms';
+          cell.classList.add('is-pulsing');
+        });
+      }
+
+      var pulseBtn = document.getElementById('pulsePixelsBtn');
+      if (pulseBtn) {
+        pulseBtn.addEventListener('click', function () {
+          triggerPixelRipple('heroPixelSkyline');
+        });
+      }
+
+      /* --------------------------------------------------------------------
+         2. Mobile Drawer
+         -------------------------------------------------------------------- */
+      var mobileBtn = document.getElementById('mobileBtn');
+      var mobileDrawer = document.getElementById('mobileDrawer');
+      if (mobileBtn && mobileDrawer) {
+        mobileBtn.addEventListener('click', function () {
+          var open = mobileDrawer.classList.toggle('is-open');
+          mobileBtn.setAttribute('aria-expanded', String(open));
+        });
+        mobileDrawer.querySelectorAll('a').forEach(function (a) {
+          a.addEventListener('click', function () {
+            mobileDrawer.classList.remove('is-open');
+            mobileBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      /* --------------------------------------------------------------------
+         3. Scroll Progress + Dark Header + Kinetic Type + Lateral Glide + Rail
+         -------------------------------------------------------------------- */
+      var progressEl = document.getElementById('scrollProgress');
+      var siteHeader = document.getElementById('siteHeader');
+      var kineticBand = document.getElementById('kineticBand');
+      var kLine1 = document.getElementById('kLine1');
+      var kLine2 = document.getElementById('kLine2');
+      var radarSection = document.getElementById('radar-triage');
+      var heroImg = document.getElementById('heroPlateImg');
+      var sections = Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
+      var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-links a'));
+
+      var glideCards = Array.prototype.slice.call(document.querySelectorAll('.glide-card'));
+      var glideCurrent = glideCards.map(function () { return 0; });
+
+      var railTrack = document.getElementById('railTrack');
+      var railStrip = document.getElementById('railStrip');
+      var railViewport = document.getElementById('railViewport');
+      var railCards = Array.prototype.slice.call(document.querySelectorAll('.rail-card'));
+      var railMeterFill = document.getElementById('railMeterFill');
+      var railStageLabel = document.getElementById('railStageLabel');
+      var railCurrentX = 0;
+
+      function updateScrollVisuals() {
+        var docH = document.documentElement.scrollHeight - window.innerHeight;
+        var ratio = docH > 0 ? Math.min(1, Math.max(0, window.scrollY / docH)) : 0;
+        if (progressEl) progressEl.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+
+        if (heroImg && !reducedMotion) {
+          var off = Math.min(window.scrollY, 520) * 0.032;
+          heroImg.style.transform = 'scale(1.03) translateY(' + off.toFixed(2) + 'px)';
+        }
+
+        if (siteHeader) {
+          var hdrH = siteHeader.offsetHeight || 67;
+          var inKinetic = kineticBand ? (kineticBand.getBoundingClientRect().top <= hdrH && kineticBand.getBoundingClientRect().bottom > hdrH) : false;
+          var inRadar = radarSection ? (radarSection.getBoundingClientRect().top <= hdrH && radarSection.getBoundingClientRect().bottom > hdrH) : false;
+          siteHeader.classList.toggle('is-dark', inKinetic || inRadar);
+        }
+
+        var marker = window.scrollY + window.innerHeight * 0.35;
+        var activeId = '';
+        sections.forEach(function (s) { if (s.offsetTop <= marker) activeId = s.id; });
+        navLinks.forEach(function (l) { l.classList.toggle('is-active', l.getAttribute('href') === '#' + activeId); });
+      }
+
+      function tickChoreography() {
+        if (!reducedMotion) {
+          var vh = window.innerHeight || 800;
+
+          // Kinetic Scroll Statement Band (desktop)
+          if (kineticBand && kLine1 && kLine2 && window.innerWidth > 780) {
+            var kRect = kineticBand.getBoundingClientRect();
+            var kScrollable = Math.max(1, kineticBand.offsetHeight - vh);
+            var kp = Math.min(1, Math.max(0, -kRect.top / kScrollable));
+            var shift = (kp - 0.35) * 90;
+            kLine1.style.transform = 'translate3d(' + (-shift).toFixed(2) + 'px, 0, 0)';
+            kLine2.style.transform = 'translate3d(' + (shift).toFixed(2) + 'px, 0, 0)';
+          } else if (kLine1 && kLine2) {
+            kLine1.style.transform = '';
+            kLine2.style.transform = '';
+          }
+
+          // Part A: Scroll-linked lateral card glide (01 & 02 left->right, 03 & 04 right->left)
+          var maxGlideTx = window.innerWidth < 640 ? 44 : 84;
+          glideCards.forEach(function (card, i) {
+            var rect = card.getBoundingClientRect();
+            var startY = vh * 0.98;
+            var endY = vh * 0.78;
+            var rawProgress = (startY - rect.top) / (startY - endY);
+            var targetProgress = Math.min(1, Math.max(0, rawProgress));
+            glideCurrent[i] += (targetProgress - glideCurrent[i]) * 0.22;
+
+            var rem = 1 - glideCurrent[i];
+            var dir = card.getAttribute('data-dir') === 'left' ? -1 : 1;
+            var tx = dir * maxGlideTx * rem;
+            var rot = dir * 1.8 * rem;
+            card.style.transform = 'translate3d(' + tx.toFixed(2) + 'px, 0, 0) rotate(' + rot.toFixed(2) + 'deg)';
+            card.style.opacity = String(0.35 + 0.65 * glideCurrent[i]);
+          });
+
+          // Part B: Sticky Vertical-to-Horizontal 5-card rail on desktop (> 820px)
+          if (railTrack && railStrip && railViewport && window.innerWidth > 820) {
+            var tRect = railTrack.getBoundingClientRect();
+            var scrollable = Math.max(1, railTrack.offsetHeight - vh);
+            var scrolled = Math.min(scrollable, Math.max(0, -tRect.top));
+            var p = scrolled / scrollable;
+
+            var maxShift = Math.max(0, railStrip.scrollWidth - (railViewport.clientWidth - 20));
+            var targetX = p * maxShift;
+            railCurrentX += (targetX - railCurrentX) * 0.16;
+            railStrip.style.transform = 'translate3d(' + (-railCurrentX).toFixed(2) + 'px, 0, 0)';
+
+            if (railMeterFill) railMeterFill.style.width = (12 + p * 88).toFixed(1) + '%';
+            var activeIdx = Math.min(railCards.length - 1, Math.floor(p * railCards.length + 0.15));
+            if (railStageLabel) railStageLabel.textContent = '0' + (activeIdx + 1) + ' / 05';
+            railCards.forEach(function (c, idx) { c.classList.toggle('is-focus', idx === activeIdx); });
+          } else if (railStrip) {
+            railStrip.style.transform = '';
+          }
+        }
+        requestAnimationFrame(tickChoreography);
+      }
+
+      window.addEventListener('scroll', updateScrollVisuals, { passive: true });
+      updateScrollVisuals();
+      requestAnimationFrame(tickChoreography);
+
+      /* --------------------------------------------------------------------
+         4. IntersectionObserver Reveals + Stat Counters
+         -------------------------------------------------------------------- */
+      var revealTargets = document.querySelectorAll('.reveal-up');
+      if ('IntersectionObserver' in window && !reducedMotion) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.05, rootMargin: '0px 0px -10px 0px' });
+        revealTargets.forEach(function (el) { io.observe(el); });
+      } else {
+        revealTargets.forEach(function (el) { el.classList.add('is-visible'); });
+      }
+
+      if (!reducedMotion) {
+        document.querySelectorAll('.metric-pill strong[data-count]').forEach(function (el) {
+          var target = parseInt(el.getAttribute('data-count'), 10);
+          var start = performance.now();
+          function tick(now) {
+            var t = Math.min(1, (now - start) / 700);
+            el.textContent = String(Math.max(1, Math.round((1 - Math.pow(1 - t, 3)) * target)));
+            if (t < 1) requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        });
+      }
+
+      /* --------------------------------------------------------------------
+         5. Hero Plate Coordinate Crosshair
+         -------------------------------------------------------------------- */
+      var heroCanvas = document.getElementById('heroCanvas');
+      var heroCrossX = document.getElementById('heroCrossX');
+      var heroCrossY = document.getElementById('heroCrossY');
+      var heroCoord = document.getElementById('heroCoordReadout');
+      if (heroCanvas && heroCrossX && heroCrossY && heroCoord) {
+        heroCanvas.addEventListener('pointermove', function (e) {
+          var r = heroCanvas.getBoundingClientRect();
+          var px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+          var py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+          heroCanvas.classList.add('is-tracking');
+          heroCrossX.style.top = (py * 100).toFixed(2) + '%';
+          heroCrossY.style.left = (px * 100).toFixed(2) + '%';
+          heroCoord.textContent = (17.2 - py * 1.9).toFixed(4) + '° N · ' + (79.4 + px * 2.9).toFixed(4) + '° E';
+        });
+        heroCanvas.addEventListener('pointerleave', function () {
+          heroCanvas.classList.remove('is-tracking');
+          heroCoord.textContent = '15.9129° N · 79.7400° E';
+        });
+      }
+
+      /* --------------------------------------------------------------------
+         6. Problem Flip Cards
+         -------------------------------------------------------------------- */
+      var PROBLEM_DATA = [
+        { num: '01', blind: 'Siloed district spreadsheets delay statewide triage and split dispatch.', fix: 'One Andhra Pradesh Command Centre over a unified PostGIS hierarchy.' },
+        { num: '02', blind: 'Cyclone cloud cover blinds optical imagery while floods sever cellular towers.', fix: 'Sentinel-1 SAR radar paired with offline SQLite and TRN1 SMS mesh.' },
+        { num: '03', blind: 'Building footprint flood overlaps estimate exposure, never confirmed collapse.', fix: 'Strictly separates observed, reported, estimated, and verified evidence.' },
+        { num: '04', blind: 'Black-box urgency scores hide missing data and distort rescue dispatch.', fix: 'Transparent 0–100 priority weights with explicit missing-factor exclusion.' }
+      ];
+      var globalBlindBtn = document.getElementById('globalBlindBtn');
+      var globalFixBtn = document.getElementById('globalFixBtn');
+
+      function renderPCard(card, idx, fixed) {
+        var d = PROBLEM_DATA[idx];
+        card.classList.add('is-flipping');
+        setTimeout(function () {
+          card.classList.toggle('is-fixed', fixed);
+          card.setAttribute('aria-pressed', String(fixed));
+          card.querySelector('.p-mode-pill').textContent = d.num + (fixed ? ' · TRINETRA FIX' : ' · BLIND SPOT');
+          card.querySelector('.p-card-text').textContent = fixed ? d.fix : d.blind;
+          card.querySelector('.p-card-hint').textContent = fixed ? 'Click card to view blind spot →' : 'Click card to inspect TriNetra fix →';
+          card.classList.remove('is-flipping');
+        }, 100);
+      }
+
+      function syncGlobalProblemButtons() {
+        var allFixed = glideCards.every(function (c) { return c.getAttribute('aria-pressed') === 'true'; });
+        var allBlind = glideCards.every(function (c) { return c.getAttribute('aria-pressed') === 'false'; });
+        globalBlindBtn.setAttribute('aria-pressed', String(allBlind));
+        globalFixBtn.setAttribute('aria-pressed', String(allFixed));
+      }
+
+      glideCards.forEach(function (card, idx) {
+        card.addEventListener('click', function () {
+          var nextFixed = card.getAttribute('aria-pressed') !== 'true';
+          renderPCard(card, idx, nextFixed);
+          setTimeout(syncGlobalProblemButtons, 120);
+        });
+      });
+
+      globalBlindBtn.addEventListener('click', function () {
+        glideCards.forEach(function (c, i) { renderPCard(c, i, false); });
+        setTimeout(syncGlobalProblemButtons, 120);
+      });
+      globalFixBtn.addEventListener('click', function () {
+        glideCards.forEach(function (c, i) { renderPCard(c, i, true); });
+        setTimeout(syncGlobalProblemButtons, 120);
+      });
+
+      /* --------------------------------------------------------------------
+         7. Ecosystem App Selector
+         -------------------------------------------------------------------- */
+      var appCards = Array.prototype.slice.call(document.querySelectorAll('.app-card'));
+      appCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          appCards.forEach(function (c) { c.setAttribute('aria-expanded', String(c === card)); });
+        });
+      });
+
+      /* --------------------------------------------------------------------
+         8. Radar Wipe + Vector Overlays
+         -------------------------------------------------------------------- */
+      var wipeViewport = document.getElementById('wipeViewport');
+      var wipeCloud = document.getElementById('wipeCloudLayer');
+      var wipeHandle = document.getElementById('wipeHandle');
+      var sarStamp = document.querySelector('.sar-stamp');
+      var cloudStamp = document.querySelector('.cloud-stamp');
+      var radarCrossX = document.getElementById('radarCrossX');
+      var radarCrossY = document.getElementById('radarCrossY');
+      var radarCoord = document.getElementById('radarCursorCoord');
+      var wipePct = 54;
+      var dragging = false;
+
+      function setWipe(pct) {
+        wipePct = Math.min(95, Math.max(5, pct));
+        if (wipeCloud) wipeCloud.style.clipPath = 'inset(0 ' + (100 - wipePct).toFixed(2) + '% 0 0)';
+        if (wipeHandle) {
+          wipeHandle.style.left = wipePct.toFixed(2) + '%';
+          wipeHandle.setAttribute('aria-valuenow', String(Math.round(wipePct)));
+        }
+        if (sarStamp) sarStamp.style.opacity = wipePct > 70 ? '0.18' : '1';
+        if (cloudStamp) cloudStamp.style.opacity = wipePct < 26 ? '0.18' : '1';
+      }
+
+      function moveWipe(clientX) {
+        var r = wipeViewport.getBoundingClientRect();
+        setWipe(((clientX - r.left) / r.width) * 100);
+      }
+
+      if (wipeViewport && wipeHandle) {
+        wipeViewport.addEventListener('pointerdown', function (e) {
+          dragging = true;
+          wipeViewport.setPointerCapture(e.pointerId);
+          moveWipe(e.clientX);
+        });
+        wipeViewport.addEventListener('pointermove', function (e) {
+          var r = wipeViewport.getBoundingClientRect();
+          var px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+          var py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+          wipeViewport.classList.add('is-hovering');
+          if (radarCrossX) radarCrossX.style.top = (py * 100).toFixed(2) + '%';
+          if (radarCrossY) radarCrossY.style.left = (px * 100).toFixed(2) + '%';
+          if (radarCoord) radarCoord.textContent = (16.95 - py * 0.72).toFixed(4) + '° N · ' + (81.45 + px * 0.92).toFixed(4) + '° E · UTM 44N';
+          if (dragging) moveWipe(e.clientX);
+        });
+        wipeViewport.addEventListener('pointerup', function (e) {
+          dragging = false;
+          if (wipeViewport.hasPointerCapture(e.pointerId)) wipeViewport.releasePointerCapture(e.pointerId);
+        });
+        wipeViewport.addEventListener('pointerleave', function () {
+          wipeViewport.classList.remove('is-hovering');
+          if (radarCoord) radarCoord.textContent = 'HOVER MAP · LAT / LON';
+        });
+        wipeHandle.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowLeft') { e.preventDefault(); setWipe(wipePct - 4); }
+          if (e.key === 'ArrowRight') { e.preventDefault(); setWipe(wipePct + 4); }
+        });
+      }
+
+      document.querySelectorAll('.layer-btn[data-layer]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var pressed = btn.getAttribute('aria-pressed') === 'true';
+          btn.setAttribute('aria-pressed', String(!pressed));
+          var g = document.getElementById('layer-' + btn.getAttribute('data-layer'));
+          if (g) g.classList.toggle('is-on', !pressed);
+        });
+      });
+
+      /* --------------------------------------------------------------------
+         9. Priority Triage Sliders (trinetra_priority_v2)
+         -------------------------------------------------------------------- */
+      var WEIGHTS = { human: 0.30, infra: 0.25, hazard: 0.25, access: 0.20 };
+      var PRESETS = {
+        coastal: { human: { on: true, val: 82 }, infra: { on: true, val: 74 }, hazard: { on: true, val: 84 }, access: { on: true, val: 62 } },
+        missing: { human: { on: true, val: 86 }, infra: { on: true, val: 76 }, hazard: { on: true, val: 80 }, access: { on: false, val: 60 } },
+        surge:   { human: { on: true, val: 92 }, infra: { on: true, val: 88 }, hazard: { on: true, val: 94 }, access: { on: true, val: 80 } }
+      };
+      var triageState = JSON.parse(JSON.stringify(PRESETS.coastal));
+      var presetPills = Array.prototype.slice.call(document.querySelectorAll('.preset-pill'));
+
+      function renderTriage() {
+        var num = 0, den = 0, cnt = 0;
+        Object.keys(WEIGHTS).forEach(function (key) {
+          var item = triageState[key];
+          var row = document.querySelector('.factor-control[data-key="' + key + '"]');
+          var chk = document.querySelector('[data-enable="' + key + '"]');
+          var sld = document.querySelector('[data-slider="' + key + '"]');
+          var vEl = document.getElementById('val-' + key);
+          if (chk) chk.checked = item.on;
+          if (sld) {
+            sld.value = String(item.val);
+            sld.disabled = !item.on;
+            sld.style.background = item.on
+              ? 'linear-gradient(90deg, var(--px-butter) 0%, var(--px-amber) ' + (item.val * 0.5).toFixed(1) + '%, var(--px-coral) ' + item.val + '%, rgba(255, 255, 255, 0.16) ' + item.val + '%)'
+              : 'rgba(255, 255, 255, 0.12)';
+          }
+          if (row) row.classList.toggle('is-off', !item.on);
+          if (item.on) {
+            num += item.val * WEIGHTS[key];
+            den += WEIGHTS[key];
+            cnt += 1;
+            if (vEl) vEl.textContent = String(item.val);
+          } else {
+            if (vEl) vEl.textContent = 'EXCLUDED';
+          }
+        });
+        var score = den > 0 ? num / den : 0;
+        document.getElementById('triageScore').textContent = score.toFixed(1);
+        document.getElementById('triageBar').style.width = score.toFixed(1) + '%';
+        document.getElementById('denomNote').textContent = den > 0
+          ? 'Active Denominator: ' + den.toFixed(2) + ' (' + cnt + '/4) · Missing factors are excluded, never zeroed.'
+          : 'All factors omitted — insufficient evidence.';
+      }
+
+      presetPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var key = pill.getAttribute('data-preset');
+          if (!PRESETS[key]) return;
+          presetPills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
+          triageState = JSON.parse(JSON.stringify(PRESETS[key]));
+          renderTriage();
+        });
+      });
+
+      document.querySelectorAll('[data-enable]').forEach(function (chk) {
+        chk.addEventListener('change', function () {
+          triageState[chk.getAttribute('data-enable')].on = chk.checked;
+          presetPills.forEach(function (p) { p.setAttribute('aria-pressed', 'false'); });
+          renderTriage();
+        });
+      });
+
+      document.querySelectorAll('[data-slider]').forEach(function (sld) {
+        sld.addEventListener('input', function () {
+          triageState[sld.getAttribute('data-slider')].val = parseInt(sld.value, 10);
+          presetPills.forEach(function (p) { p.setAttribute('aria-pressed', 'false'); });
+          renderTriage();
+        });
+      });
+      renderTriage();
+    })();
+  </script>
+</body>
+</html>

@@ -9,6 +9,10 @@ export function LoginScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(authError);
 
+  const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const portalRole = params?.get('role');
+  const portalSigner = params?.get('signer');
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -34,6 +38,13 @@ export function LoginScreen() {
             </p>
           </div>
         </div>
+
+        {portalRole && (
+          <div className="mt-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <span className="font-semibold">Portal Clearance Selected:</span> {portalRole}
+            {portalSigner ? ` (${portalSigner.slice(0, 10)}…)` : ''} — authenticate with official Supabase credentials below.
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
@@ -88,6 +99,14 @@ export function LoginScreen() {
         <p className="mt-4 text-center text-[11px] text-slate-500">
           Authorised personnel only. Access is governed by Supabase Auth and PostgreSQL RLS.
         </p>
+        <div className="mt-3 text-center">
+          <a
+            href="/landing/index.html"
+            className="text-xs font-medium text-sky-700 underline underline-offset-2 hover:text-sky-900"
+          >
+            ← View TriNetra Public Portal
+          </a>
+        </div>
       </div>
     </div>
   );

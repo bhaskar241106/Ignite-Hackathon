@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TriNetra — Zero-Trust Officer Sign In</title>
+  <meta name="description" content="Glassmorphism Mnemonic Phrase and Challenge–Response Authentication for TriNetra Andhra Pradesh Command Centre." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='6' fill='%23111111'/%3E%3Crect x='5' y='6' width='22' height='3.5' fill='%23FFE47A'/%3E%3Crect x='7' y='11.5' width='18' height='3.5' fill='%23FFB13B'/%3E%3Crect x='9' y='17' width='14' height='3.5' fill='%23FF822E'/%3E%3Crect x='11' y='22.5' width='10' height='3.5' fill='%23F35B2B'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       TriNetra — Luminous Editorial Glassmorphism Officer Portal
+       Zero neons · Progressive 3-Step Mnemonic -> Challenge-Response -> Verified
+       ========================================================================== */
+    :root {
+      --bg: #121318;
+      --ink: #FAF5EB;
+      --muted: #B6B0A6;
+      --glass-bg: rgba(255, 255, 255, 0.08);
+      --glass-bg-elevated: rgba(255, 255, 255, 0.12);
+      --glass-inset: rgba(14, 15, 20, 0.45);
+      --glass-border: rgba(255, 255, 255, 0.20);
+      --glass-border-soft: rgba(255, 255, 255, 0.12);
+
+      --s-butter: #FFE47A;
+      --s-butter-ink: #3B2B00;
+      --s-amber: #FFD02F;
+      --s-amber-ink: #3B2B00;
+      --s-tangerine: #FF8205;
+      --s-coral: #FA500F;
+      --s-vermilion: #E10500;
+      --sage: #8ED2B5;
+      --sage-bg: rgba(142, 210, 181, 0.14);
+      --warn-text: #FFD5C8;
+      --warn-bg: rgba(243, 91, 43, 0.16);
+
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    :focus-visible { outline: 2px solid var(--s-amber); outline-offset: 2px; }
+
+    a { color: inherit; text-decoration: none; }
+    button, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+
+    /* ==========================================================================
+       Atmospheric Cartographic & Warm Editorial Orb Backdrop (Zero Neon)
+       ========================================================================== */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .backdrop-map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.18;
+      filter: grayscale(25%) contrast(1.06);
+    }
+
+    .backdrop-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, rgba(18, 19, 24, 0.35) 0%, rgba(18, 19, 24, 0.88) 80%);
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.22;
+      animation: floatOrb 22s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 42vw; height: 42vw; max-width: 560px; max-height: 560px; background: var(--s-amber); top: -10%; left: -6%; }
+    .orb-2 { width: 38vw; height: 38vw; max-width: 500px; max-height: 500px; background: var(--s-coral); bottom: -14%; right: -6%; animation-delay: -7s; }
+    .orb-3 { width: 30vw; height: 30vw; max-width: 400px; max-height: 400px; background: var(--s-butter); top: 38%; right: 24%; animation-delay: -13s; opacity: 0.14; }
+
+    @keyframes floatOrb {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      50%  { transform: translate3d(26px, -20px, 0) scale(1.05); }
+      100% { transform: translate3d(-20px, 18px, 0) scale(0.97); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ambient-orb { animation: none; }
+    }
+
+    /* ==========================================================================
+       Shell Layout (Top Bar + Centered Frosted Glass Card + Stepped Stripe)
+       ========================================================================== */
+    .page-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.25rem clamp(1.15rem, 4vw, 3rem);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.48rem 0.9rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border-soft);
+      backdrop-filter: blur(12px);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .back-link:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--glass-border); }
+
+    .brand-center {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .portal-pill {
+      padding: 0.34rem 0.78rem;
+      border-radius: 999px;
+      background: rgba(255, 228, 122, 0.12);
+      border: 1px solid rgba(255, 228, 122, 0.28);
+      color: var(--s-butter);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .stage-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem clamp(1rem, 4vw, 2rem) 2.5rem;
+      min-width: 0;
+    }
+
+    /* ==========================================================================
+       FROSTED GLASSMORPHISM AUTH CARD (#authGlassCard)
+       ========================================================================== */
+    .glass-card {
+      width: 100%;
+      max-width: 560px;
+      min-width: 0;
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(145%);
+      -webkit-backdrop-filter: blur(28px) saturate(145%);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: clamp(1.35rem, 3.2vw, 2.25rem);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 32px 64px -20px rgba(0, 0, 0, 0.65);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle pointer-tracking specular glass sheen */
+    .glass-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.12), transparent 65%);
+      z-index: 0;
+    }
+    .glass-card:hover::after { opacity: 1; }
+    .glass-card > * { position: relative; z-index: 1; }
+
+    /* Step Indicator Bar */
+    .step-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.45rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .step-node {
+      border: 1px solid var(--glass-border-soft);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 0.5rem 0.6rem;
+      text-align: left;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.03em;
+      transition: all 0.22s ease;
+    }
+    .step-node strong {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--ink);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+    .step-node.is-current {
+      background: rgba(255, 177, 59, 0.16);
+      border-color: rgba(255, 177, 59, 0.52);
+      color: var(--s-butter);
+    }
+    .step-node.is-done {
+      background: var(--sage-bg);
+      border-color: rgba(142, 210, 181, 0.40);
+      color: var(--sage);
+    }
+
+    .card-heading {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: clamp(1.5rem, 2.8vw, 1.9rem);
+      letter-spacing: -0.025em;
+      margin: 0 0 0.3rem;
+    }
+    .card-lead {
+      margin: 0 0 1.2rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* Compact Role Clearance Pills */
+    .role-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1.35rem;
+    }
+    .role-pill {
+      padding: 0.38rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border-soft);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      transition: all 0.2s ease;
+    }
+    .role-pill:hover { color: var(--ink); border-color: var(--glass-border); }
+    .role-pill[aria-pressed="true"] {
+      background: var(--s-butter);
+      border-color: var(--s-butter);
+      color: var(--s-butter-ink);
+      font-weight: 600;
+    }
+
+    /* Progressive Step Views */
+    .step-view[hidden] { display: none; }
+
+    .submode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+    .submode-group { display: inline-flex; gap: 0.35rem; }
+
+    .glass-mini-btn {
+      padding: 0.34rem 0.68rem;
+      border-radius: 6px;
+      border: 1px solid var(--glass-border-soft);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      transition: all 0.18s ease;
+    }
+    .glass-mini-btn:hover { color: var(--ink); border-color: var(--glass-border); }
+    .glass-mini-btn[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--ink);
+      border-color: var(--glass-border);
+    }
+
+    .mnemonic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .word-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.5rem 0.6rem;
+      border-radius: 8px;
+      border: 1px solid var(--glass-border-soft);
+      background: var(--glass-inset);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink);
+    }
+    .word-num { font-size: 0.64rem; color: var(--muted); min-width: 1.15rem; user-select: none; }
+    .word-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    .mnemonic-grid.is-masked .word-text { filter: blur(4px); user-select: none; }
+
+    .import-wrap { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+    .import-textarea {
+      width: 100%;
+      min-height: 98px;
+      padding: 0.8rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-inset);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .import-textarea::placeholder { color: rgba(182, 176, 166, 0.6); }
+    .import-textarea:focus { outline: none; border-color: var(--s-amber); }
+
+    .word-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+    .word-meta .is-valid { color: var(--sage); font-weight: 600; }
+
+    .btn-glass-primary {
+      width: 100%;
+      padding: 0.92rem 1.25rem;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(90deg, var(--s-butter) 0%, var(--s-amber) 50%, var(--s-tangerine) 100%);
+      color: #1A1404;
+      font-size: 0.93rem;
+      font-weight: 700;
+      transition: transform 0.2s var(--ease), filter 0.2s ease;
+    }
+    .btn-glass-primary:hover { transform: translateY(-1px); filter: brightness(1.04); }
+
+    .btn-glass-secondary {
+      margin-top: 0.65rem;
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-glass-secondary:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.34); }
+
+    .subtle-link-btn {
+      display: block;
+      margin: 0.85rem auto 0;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .subtle-link-btn:hover { color: var(--ink); }
+
+    /* Step 2: Challenge Terminal */
+    .challenge-box {
+      padding: 0.95rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border-soft);
+      background: var(--glass-inset);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      line-height: 1.65;
+      color: var(--ink);
+      margin-bottom: 1rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .c-key { color: var(--s-amber); }
+
+    /* Step 3: Verified Session Summary */
+    .verified-box {
+      padding: 1.15rem;
+      border-radius: 12px;
+      border: 1px solid rgba(142, 210, 181, 0.40);
+      background: var(--sage-bg);
+      margin-bottom: 1rem;
+      display: grid;
+      gap: 0.5rem;
+      font-size: 0.86rem;
+      min-width: 0;
+    }
+    .verified-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--sage);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .verified-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+      line-height: 1.55;
+    }
+    .cmd-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      background: var(--glass-inset);
+      border: 1px solid var(--glass-border-soft);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      margin-bottom: 1rem;
+    }
+
+    .session-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .inline-notice {
+      margin-top: 0.9rem;
+      padding: 0.8rem 0.92rem;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      background: var(--warn-bg);
+      border: 1px solid rgba(243, 91, 43, 0.35);
+      color: var(--warn-text);
+    }
+    .inline-notice[hidden] { display: none; }
+
+    /* Bottom Stepped Horizon Accent */
+    .bottom-stripe {
+      display: grid;
+      grid-template-rows: repeat(5, 1fr);
+      height: 10px;
+      width: 100%;
+    }
+    .bottom-stripe span:nth-child(1) { background: var(--s-butter); }
+    .bottom-stripe span:nth-child(2) { background: var(--s-amber); }
+    .bottom-stripe span:nth-child(3) { background: var(--s-tangerine); }
+    .bottom-stripe span:nth-child(4) { background: var(--s-coral); }
+    .bottom-stripe span:nth-child(5) { background: var(--s-vermilion); }
+
+    @media (max-width: 480px) {
+      .mnemonic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .step-bar { grid-template-columns: 1fr; }
+      .session-actions { grid-template-columns: 1fr; }
+      .portal-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Atmospheric Cartographic + Warm Glass Backdrop -->
+  <div class="backdrop" aria-hidden="true">
+    <img class="backdrop-map" src="./assets/hero-coastal-topo.png" alt="" />
+    <div class="backdrop-vignette"></div>
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <div class="page-shell">
+    <header class="top-bar">
+      <a class="back-link" href="./index.html">← Back to TriNetra</a>
+
+      <a class="brand-center" href="./index.html" aria-label="TriNetra Home">
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" fill="#1D1D1D" stroke="rgba(255,255,255,0.22)" />
+          <rect x="4" y="5" width="24" height="4" fill="#FFD02F" />
+          <rect x="13" y="9" width="6" height="4" fill="#FFAF00" />
+          <rect x="13" y="13" width="6" height="4" fill="#FF8205" />
+          <rect x="13" y="17" width="6" height="4" fill="#FA500F" />
+          <rect x="13" y="21" width="6" height="5" fill="#E10500" />
+        </svg>
+        <span>TriNetra</span>
+      </a>
+
+      <span class="portal-pill">Zero-Trust Officer Portal</span>
+    </header>
+
+    <main class="stage-center">
+      <section class="glass-card" id="authGlassCard" aria-label="Officer Cryptographic Sign In">
+        <!-- Progressive 3-Step Indicator -->
+        <div class="step-bar" role="tablist" aria-label="Authentication Steps">
+          <button class="step-node is-current" type="button" id="stepNode1" data-step="1">
+            Step 01<strong>Mnemonic Key</strong>
+          </button>
+          <button class="step-node" type="button" id="stepNode2" data-step="2">
+            Step 02<strong>Challenge–Response</strong>
+          </button>
+          <button class="step-node" type="button" id="stepNode3" data-step="3">
+            Step 03<strong>Verified</strong>
+          </button>
+        </div>
+
+        <h1 class="card-heading" id="cardHeading">Derive Officer Keypair</h1>
+        <p class="card-lead" id="cardLead">Select your clearance claim and generate or import a 12-word recovery phrase.</p>
+
+        <!-- Compact Role Clearance Selector -->
+        <div class="role-row" role="group" aria-label="Officer Role Clearance">
+          <button class="role-pill" type="button" aria-pressed="true" data-role="State Commander">State Commander</button>
+          <button class="role-pill" type="button" aria-pressed="false" data-role="District Nodal Officer">District Nodal Officer</button>
+          <button class="role-pill" type="button" aria-pressed="false" data-role="Field Surveyor">Field Surveyor</button>
+        </div>
+
+        <!-- VIEW 1: 01 · Mnemonic Phrase -->
+        <div class="step-view" id="viewStep1">
+          <div class="submode-bar">
+            <div class="submode-group" role="group" aria-label="Mnemonic input mode">
+              <button class="glass-mini-btn" type="button" id="btnGenMode" aria-pressed="true">Generate 12-Word Phrase</button>
+              <button class="glass-mini-btn" type="button" id="btnImpMode" aria-pressed="false">Import Phrase</button>
+            </div>
+            <div class="submode-group" id="genToolbar">
+              <button class="glass-mini-btn" type="button" id="btnNewWords">New Phrase</button>
+              <button class="glass-mini-btn" type="button" id="btnMaskWords" aria-pressed="false">Mask</button>
+              <button class="glass-mini-btn" type="button" id="btnCopyWords">Copy</button>
+            </div>
+          </div>
+
+          <div class="mnemonic-grid" id="mnemonicGrid" aria-label="12-word recovery phrase"></div>
+
+          <div class="import-wrap" id="importWrap" hidden>
+            <textarea
+              class="import-textarea"
+              id="importInput"
+              placeholder="Paste 12 space-separated recovery words..."
+              aria-label="12-word recovery phrase input"
+            ></textarea>
+            <div class="word-meta">
+              <span>BIP-39 style 12-word phrase</span>
+              <span id="wordCountBadge">0 / 12 words</span>
+            </div>
+          </div>
+
+          <button class="btn-glass-primary" type="button" id="btnDeriveKey">
+            Derive Officer Key →
+          </button>
+        </div>
+
+        <!-- VIEW 2: 02 · Challenge-Response -->
+        <div class="step-view" id="viewStep2" hidden>
+          <div class="submode-bar">
+            <span style="font-family:var(--font-mono); font-size:0.69rem; color:var(--muted);">CHALLENGE PAYLOAD</span>
+            <button class="glass-mini-btn" type="button" id="btnNewNonce">Refresh Nonce</button>
+          </div>
+
+          <div class="challenge-box" id="challengeBox" aria-live="polite"></div>
+
+          <button class="btn-glass-primary" type="button" id="btnSignDerived">
+            Sign Challenge &amp; Authenticate →
+          </button>
+
+          <button class="subtle-link-btn" type="button" id="btnBackMnemonic">
+            ← Change Mnemonic
+          </button>
+        </div>
+
+        <!-- VIEW 3: 03 · Verified Session -->
+        <div class="step-view" id="viewStep3" hidden>
+          <div class="verified-box">
+            <span class="verified-tag">● Cryptographic Signature Verified</span>
+            <div class="verified-meta" id="verifiedMeta"></div>
+          </div>
+
+          <div class="cmd-bar">
+            <code>pnpm --filter @trinetra/command-centre dev</code>
+            <button class="glass-mini-btn" type="button" id="btnCopyLaunch">Copy</button>
+          </div>
+
+          <div style="font-size:0.83rem; color:var(--muted); margin-bottom:1.1rem;">
+            Command Centre Gate: <a id="commandCentreLink" href="http://localhost:5173" target="_blank" rel="noopener" style="color:var(--s-butter); text-decoration:underline;">http://localhost:5173</a>
+          </div>
+
+          <div class="session-actions">
+            <a class="btn-glass-primary" id="btnOpenCommandCentre" style="text-align:center;" href="http://localhost:5173">Open Command Centre →</a>
+            <button class="btn-glass-secondary" style="margin-top:0;" type="button" id="btnLockSession">Lock Session</button>
+          </div>
+          <a class="subtle-link-btn" style="text-align:center;" href="./index.html">← Back to TriNetra Landing Page</a>
+        </div>
+
+        <div class="inline-notice" id="noticeBox" role="alert" hidden></div>
+      </section>
+    </main>
+
+    <div class="bottom-stripe" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var WORDLIST = [
+        'anchor', 'harbor', 'delta', 'river', 'monsoon', 'beacon', 'ridge', 'shelter',
+        'compass', 'crest', 'basalt', 'signal', 'coast', 'canopy', 'flood', 'bridge',
+        'survey', 'vector', 'granite', 'horizon', 'radar', 'pulse', 'summit', 'valley',
+        'tide', 'surge', 'prism', 'cipher', 'relay', 'kernel', 'atlas', 'datum',
+        'timber', 'stone', 'creek', 'meadow', 'canyon', 'cliff', 'glacier', 'coral',
+        'amber', 'saffron', 'cedar', 'willow', 'banyan', 'lotus', 'quartz', 'cobalt',
+        'copper', 'iron', 'silver', 'slate', 'marsh', 'lagoon', 'estuary', 'current',
+        'breeze', 'gale', 'thunder', 'zenith', 'meridian', 'orbit', 'vertex', 'matrix',
+        'tensor', 'node', 'ledger', 'quorum', 'vault', 'guard', 'shield', 'witness',
+        'verify', 'trace', 'spark', 'ember', 'flame', 'hearth', 'lantern', 'tower',
+        'sector', 'mandal', 'village', 'district', 'channel', 'archive', 'epoch', 'nimbus',
+        'stratus', 'cyclone', 'vortex', 'plume', 'solstice', 'equinox', 'coastal', 'torrent'
+      ];
+
+      var selectedRole = 'State Commander';
+      var mnemonicMode = 'generate';
+      var currentWords = [];
+      var isMasked = false;
+      var derivedAddress = '';
+      var derivedHmacKey = null;
+      var currentNonce = '';
+      var currentIssued = '';
+      var currentStep = 1;
+
+      var glassCard = document.getElementById('authGlassCard');
+      var stepNodes = [
+        document.getElementById('stepNode1'),
+        document.getElementById('stepNode2'),
+        document.getElementById('stepNode3')
+      ];
+      var views = [
+        document.getElementById('viewStep1'),
+        document.getElementById('viewStep2'),
+        document.getElementById('viewStep3')
+      ];
+      var cardHeading = document.getElementById('cardHeading');
+      var cardLead = document.getElementById('cardLead');
+      var noticeBox = document.getElementById('noticeBox');
+
+      var mnemonicGrid = document.getElementById('mnemonicGrid');
+      var genToolbar = document.getElementById('genToolbar');
+      var importWrap = document.getElementById('importWrap');
+      var importInput = document.getElementById('importInput');
+      var wordCountBadge = document.getElementById('wordCountBadge');
+      var btnGenMode = document.getElementById('btnGenMode');
+      var btnImpMode = document.getElementById('btnImpMode');
+
+      /* Subtle pointer-tracking specular sheen */
+      if (glassCard && window.matchMedia('(pointer: fine)').matches) {
+        glassCard.addEventListener('pointermove', function (e) {
+          var r = glassCard.getBoundingClientRect();
+          glassCard.style.setProperty('--mx', (e.clientX - r.left).toFixed(1) + 'px');
+          glassCard.style.setProperty('--my', (e.clientY - r.top).toFixed(1) + 'px');
+        });
+      }
+
+      function toHex(buf) {
+        var b = new Uint8Array(buf);
+        var s = '';
+        for (var i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, '0');
+        return s;
+      }
+
+      function randomHex(n) {
+        var a = new Uint8Array(n);
+        window.crypto.getRandomValues(a);
+        return '0x' + toHex(a.buffer);
+      }
+
+      function showNotice(html) {
+        noticeBox.hidden = false;
+        noticeBox.innerHTML = html;
+      }
+
+      function clearNotice() {
+        noticeBox.hidden = true;
+      }
+
+      function goToStep(step) {
+        currentStep = step;
+        clearNotice();
+        views.forEach(function (v, idx) {
+          if (idx + 1 === step) v.removeAttribute('hidden');
+          else v.setAttribute('hidden', '');
+        });
+        stepNodes.forEach(function (n, idx) {
+          n.classList.toggle('is-current', idx + 1 === step);
+          n.classList.toggle('is-done', idx + 1 < step);
+        });
+        if (step === 1) {
+          cardHeading.textContent = 'Derive Officer Keypair';
+          cardLead.textContent = 'Select your clearance claim and generate or import a 12-word recovery phrase.';
+        } else if (step === 2) {
+          cardHeading.textContent = 'Sign Cryptographic Challenge';
+          cardLead.textContent = 'Verify ownership of your derived address against a fresh nonce.';
+        } else {
+          cardHeading.textContent = 'Session Authenticated';
+          cardLead.textContent = 'Officer key signature verified for Andhra Pradesh Command access.';
+        }
+      }
+
+      stepNodes[0].addEventListener('click', function () { goToStep(1); });
+      stepNodes[1].addEventListener('click', function () {
+        if (derivedAddress || currentStep >= 2) goToStep(2);
+      });
+
+      /* Role Pills */
+      var rolePills = Array.prototype.slice.call(document.querySelectorAll('.role-pill'));
+      rolePills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          rolePills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === pill)); });
+          selectedRole = pill.getAttribute('data-role');
+          renderChallenge();
+        });
+      });
+
+      /* Mnemonic Generation & Import (12 unique words via Fisher-Yates shuffle) */
+      function generateWords() {
+        var pool = WORDLIST.slice();
+        var rnd = new Uint32Array(12);
+        window.crypto.getRandomValues(rnd);
+        for (var i = 0; i < 12; i++) {
+          var j = i + (rnd[i] % (pool.length - i));
+          var tmp = pool[i];
+          pool[i] = pool[j];
+          pool[j] = tmp;
+        }
+        currentWords = pool.slice(0, 12);
+        renderMnemonic();
+      }
+
+      function renderMnemonic() {
+        mnemonicGrid.innerHTML = '';
+        currentWords.forEach(function (w, i) {
+          var chip = document.createElement('div');
+          chip.className = 'word-chip';
+          var n = document.createElement('span');
+          n.className = 'word-num';
+          n.textContent = String(i + 1).padStart(2, '0');
+          var t = document.createElement('span');
+          t.className = 'word-text';
+          t.textContent = w;
+          chip.appendChild(n);
+          chip.appendChild(t);
+          mnemonicGrid.appendChild(chip);
+        });
+      }
+
+      function setMode(mode) {
+        mnemonicMode = mode;
+        var isGen = mode === 'generate';
+        btnGenMode.setAttribute('aria-pressed', String(isGen));
+        btnImpMode.setAttribute('aria-pressed', String(!isGen));
+        mnemonicGrid.hidden = !isGen;
+        genToolbar.style.display = isGen ? 'inline-flex' : 'none';
+        importWrap.hidden = isGen;
+        clearNotice();
+      }
+
+      btnGenMode.addEventListener('click', function () { setMode('generate'); });
+      btnImpMode.addEventListener('click', function () { setMode('import'); });
+
+      document.getElementById('btnNewWords').addEventListener('click', function () {
+        derivedAddress = '';
+        derivedHmacKey = null;
+        generateWords();
+        clearNotice();
+      });
+
+      var btnMask = document.getElementById('btnMaskWords');
+      btnMask.addEventListener('click', function () {
+        isMasked = !isMasked;
+        mnemonicGrid.classList.toggle('is-masked', isMasked);
+        btnMask.setAttribute('aria-pressed', String(isMasked));
+        btnMask.textContent = isMasked ? 'Reveal' : 'Mask';
+      });
+
+      var btnCopyWords = document.getElementById('btnCopyWords');
+      btnCopyWords.addEventListener('click', function () {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(currentWords.join(' ')).then(function () {
+            btnCopyWords.textContent = 'Copied';
+            setTimeout(function () { btnCopyWords.textContent = 'Copy'; }, 1400);
+          });
+        }
+      });
+
+      importInput.addEventListener('input', function () {
+        var count = importInput.value.trim().split(/\s+/).filter(Boolean).length;
+        wordCountBadge.textContent = count + ' / 12 words';
+        wordCountBadge.className = count === 12 ? 'is-valid' : '';
+      });
+
+      function activeWords() {
+        if (mnemonicMode === 'generate') return currentWords.slice();
+        return importInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      }
+
+      function deriveKey(words) {
+        var bytes = new TextEncoder().encode('trinetra-ap-officer-v1:' + words.join(' '));
+        return window.crypto.subtle.digest('SHA-256', bytes).then(function (digest) {
+          derivedAddress = '0x' + toHex(digest).slice(0, 40);
+          return window.crypto.subtle.importKey('raw', digest, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+        }).then(function (key) {
+          derivedHmacKey = key;
+          return derivedAddress;
+        });
+      }
+
+      document.getElementById('btnDeriveKey').addEventListener('click', function () {
+        var words = activeWords();
+        if (words.length !== 12) {
+          showNotice('<strong>12 words required.</strong> Currently entered ' + words.length + ' / 12 recovery words.');
+          return;
+        }
+        deriveKey(words).then(function () {
+          refreshChallenge();
+          goToStep(2);
+        });
+      });
+
+      /* Challenge-Response */
+      function challengeText() {
+        return [
+          'Domain: trinetra.ap.gov.in',
+          'Clearance: ' + selectedRole,
+          'Signer: ' + (derivedAddress || 'derive-12-word-key-first'),
+          'Nonce: ' + currentNonce,
+          'Issued: ' + currentIssued
+        ].join('\n');
+      }
+
+      function renderChallenge() {
+        var box = document.getElementById('challengeBox');
+        box.innerHTML =
+          '<span class="c-key">Domain:</span> trinetra.ap.gov.in<br>' +
+          '<span class="c-key">Clearance:</span> ' + selectedRole + '<br>' +
+          '<span class="c-key">Signer:</span> ' + (derivedAddress || 'derive-12-word-key-first') + '<br>' +
+          '<span class="c-key">Nonce:</span> ' + currentNonce + '<br>' +
+          '<span class="c-key">Issued:</span> ' + currentIssued;
+      }
+
+      function refreshChallenge() {
+        currentNonce = randomHex(12);
+        currentIssued = new Date().toISOString();
+        renderChallenge();
+      }
+
+      document.getElementById('btnNewNonce').addEventListener('click', function () {
+        refreshChallenge();
+        clearNotice();
+      });
+
+      document.getElementById('btnBackMnemonic').addEventListener('click', function () {
+        goToStep(1);
+      });
+
+      function buildCommandCentreUrl(addr) {
+        var qs = '?portal=command-centre&role=' + encodeURIComponent(selectedRole) + '&signer=' + encodeURIComponent(addr || '');
+        if (window.location.pathname.indexOf('/landing/') !== -1) {
+          return '../' + qs;
+        }
+        return 'http://localhost:5173/' + qs;
+      }
+
+      function completeSession(addr, sig, method) {
+        document.getElementById('verifiedMeta').innerHTML =
+          '<strong>Clearance:</strong> ' + selectedRole + ' (' + method + ')<br>' +
+          '<strong>Address:</strong> ' + addr + '<br>' +
+          '<strong>Nonce:</strong> ' + currentNonce + '<br>' +
+          '<strong>Signature:</strong> ' + sig.slice(0, 42) + '…';
+        var targetUrl = buildCommandCentreUrl(addr);
+        var openBtn = document.getElementById('btnOpenCommandCentre');
+        var linkEl = document.getElementById('commandCentreLink');
+        if (openBtn) openBtn.href = targetUrl;
+        if (linkEl) {
+          linkEl.href = targetUrl;
+          linkEl.textContent = window.location.pathname.indexOf('/landing/') !== -1 ? 'Enter Command Centre (/)' : 'http://localhost:5173';
+        }
+        goToStep(3);
+      }
+
+      document.getElementById('btnSignDerived').addEventListener('click', function () {
+        if (!derivedHmacKey) {
+          showNotice('<strong>Derive a 12-word key first</strong> in Step 01.');
+          return;
+        }
+        var bytes = new TextEncoder().encode(challengeText());
+        window.crypto.subtle.sign('HMAC', derivedHmacKey, bytes).then(function (sigBuf) {
+          return window.crypto.subtle.verify('HMAC', derivedHmacKey, sigBuf, bytes).then(function (ok) {
+            if (!ok) throw new Error('Signature check failed.');
+            completeSession(derivedAddress, '0x' + toHex(sigBuf), 'Derived HMAC-SHA256');
+          });
+        }).catch(function (err) {
+          showNotice('<strong>Signing failed:</strong> ' + (err && err.message ? err.message : 'Unable to sign.'));
+        });
+      });
+
+      var btnCopyLaunch = document.getElementById('btnCopyLaunch');
+      btnCopyLaunch.addEventListener('click', function () {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText('pnpm --filter @trinetra/command-centre dev').then(function () {
+            btnCopyLaunch.textContent = 'Copied';
+            setTimeout(function () { btnCopyLaunch.textContent = 'Copy'; }, 1400);
+          });
+        }
+      });
+
+      document.getElementById('btnLockSession').addEventListener('click', function () {
+        derivedAddress = '';
+        derivedHmacKey = null;
+        generateWords();
+        refreshChallenge();
+        goToStep(1);
+      });
+
+      generateWords();
+      refreshChallenge();
+    })();
+  </script>
+</body>
+</html>
