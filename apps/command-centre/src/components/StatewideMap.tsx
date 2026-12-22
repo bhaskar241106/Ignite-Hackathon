@@ -14,6 +14,8 @@ export interface StatewideMapProps {
   onResetOverview: () => void;
   onSelectIncident?: ((incidentId: string) => void) | undefined;
   onSelectEvidence?: ((evidenceId: string) => void) | undefined;
+  /** When true, clicking an incident/evidence marker will fly the map to that location */
+  flyToOnMarkerClick?: boolean;
 }
 
 export function StatewideMap({
@@ -28,6 +30,7 @@ export function StatewideMap({
   onResetOverview,
   onSelectIncident,
   onSelectEvidence,
+  flyToOnMarkerClick = false,
 }: StatewideMapProps) {
   const initialLayers = layers.filter((l) => l.category === 'initial');
 
@@ -103,6 +106,7 @@ export function StatewideMap({
           onCoordinateHover={onCoordinateHover}
           onIncidentMarkerSelect={onSelectIncident}
           onEvidenceMarkerSelect={onSelectEvidence}
+          flyToOnMarkerClick={false}
         />
 
         <div className="pointer-events-none absolute bottom-2 left-2 rounded border border-slate-700/80 bg-slate-950/85 px-2.5 py-1.5 text-[10px] text-slate-300">

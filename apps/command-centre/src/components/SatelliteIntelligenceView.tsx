@@ -151,7 +151,7 @@ export function SatelliteIntelligenceView({
               </div>
             </div>
             <div className="flex-1">
-              <TrinetraMap layers={INITIAL_AND_PLANNED_LAYERS} boundaryData={boundaryData} />
+              <TrinetraMap layers={INITIAL_AND_PLANNED_LAYERS} boundaryData={boundaryData} flyToOnMarkerClick={false} />
             </div>
           </div>
 

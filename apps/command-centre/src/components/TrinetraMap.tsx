@@ -11,8 +11,10 @@ export interface TrinetraMapProps {
   resetSignal?: number;
   onCoordinateHover?: (coords: { lon: number; lat: number } | null) => void;
   onFeatureSelect?: (properties: Record<string, unknown>) => void;
-  onIncidentMarkerSelect?: ((incidentId: string) => void) | undefined;
-  onEvidenceMarkerSelect?: ((evidenceId: string) => void) | undefined;
+  onIncidentMarkerSelect?: ((incidentId: string, coordinates?: [number, number]) => void) | undefined;
+  onEvidenceMarkerSelect?: ((evidenceId: string, coordinates?: [number, number]) => void) | undefined;
+  /** When true, clicking an incident/evidence marker will fly the map to that location */
+  flyToOnMarkerClick?: boolean;
 }
 
 const DEFAULT_DEV_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
@@ -27,6 +29,7 @@ export function TrinetraMap({
   onFeatureSelect,
   onIncidentMarkerSelect,
   onEvidenceMarkerSelect,
+  flyToOnMarkerClick = false,
 }: TrinetraMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -56,6 +59,9 @@ export function TrinetraMap({
 
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+
+    // Disable default double-click zoom to prevent unexpected zoom on feature clicks
+    map.doubleClickZoom.disable();
 
     map.on('load', () => {
       setStatus('ready');
@@ -130,6 +136,8 @@ export function TrinetraMap({
             },
           });
           map.on('click', mapLayerId, (e) => {
+            // Prevent event from bubbling to map container (which could trigger unwanted zoom/pan)
+            e.originalEvent?.stopPropagation();
             const props = e.features?.[0]?.properties;
             if (props) onFeatureSelect?.(props);
           });
@@ -168,7 +176,7 @@ export function TrinetraMap({
       fc: GeoJsonFeatureCollection | undefined,
       color: string,
       onClickProp: string,
-      onClickCb?: (id: string) => void,
+      onClickCb?: (id: string, coordinates?: [number, number]) => void,
     ) => {
       if (!fc) return;
       const payload = fc as unknown as Parameters<maplibregl.GeoJSONSource['setData']>[0];
@@ -189,8 +197,20 @@ export function TrinetraMap({
           },
         });
         map.on('click', layerId, (e) => {
+          // Prevent event from bubbling to map container (which could trigger unwanted zoom/pan)
+          e.originalEvent?.stopPropagation();
           const val = e.features?.[0]?.properties?.[onClickProp];
-          if (typeof val === 'string') onClickCb?.(val);
+          const coords = e.lngLat ? [e.lngLat.lng, e.lngLat.lat] as [number, number] : undefined;
+          if (typeof val === 'string') onClickCb?.(val, coords);
+
+          // Optionally fly to the clicked marker
+          if (flyToOnMarkerClick && coords) {
+            map.flyTo({
+              center: coords,
+              zoom: 14,
+              essential: true,
+            });
+          }
         });
       }
     };

@@ -227,6 +227,7 @@ function AuthenticatedCommandCentre() {
             setFocusedIncidentId(id);
             setActiveRoute('incidents');
           }}
+          flyToOnMarkerClick={false}
         />
       )}
 
@@ -317,6 +318,7 @@ function AuthenticatedCommandCentre() {
               onCoordinateHover={setCursorCoords}
               onToggleLayer={handleToggleLayer}
               onResetOverview={() => setResetSignal((n) => n + 1)}
+              flyToOnMarkerClick={false}
             />
           </div>
         </div>
