@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+  <files-path name="incident_photos" path="incident_photos/" />
+  <files-path name="mesh_media" path="mesh_media/" />
+  <cache-path name="camera_temp" path="." />
+</paths>

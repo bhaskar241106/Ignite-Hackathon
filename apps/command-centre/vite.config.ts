@@ -1,29 +1,374 @@
-import { defineConfig } from 'vite';
+import { createHash, createHmac } from 'node:crypto';
+import path from 'node:path';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({
-  envDir: '../..',
-  plugins: [react(), tailwindcss()],
-  server: {
-    proxy: {
-      '/bhuvan-wms': {
-        target: 'https://bhuvan-vec1.nrsc.gov.in',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/bhuvan-wms/, '/bhuvan/gwc/service/wms'),
+const SELF_REGISTER_ROLES = new Set([
+  'command_operator',
+  'field_officer',
+  'analyst',
+  'observer',
+]);
+
+async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+  }
+  const raw = Buffer.concat(chunks).toString('utf8');
+  return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+}
+
+function sendJson(res: ServerResponse, status: number, body: Record<string, unknown>) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(body));
+}
+
+function normalizeSlug(username: string): string {
+  const cleaned = username
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || 'officer';
+}
+
+function deriveInternalEmail(slug: string): string {
+  return `officer.${slug.slice(0, 32)}@trinetra.internal`;
+}
+
+function deriveInternalPassword(serviceRoleKey: string, internalEmail: string): string {
+  return createHmac('sha256', serviceRoleKey)
+    .update(`trinetra-pw:${internalEmail}`)
+    .digest('hex')
+    .slice(0, 48);
+}
+
+function hashWord(slug: string, index: number, word: string): string {
+  return createHash('sha256')
+    .update(`trinetra-word-v1:${slug}:${index}:${word.trim().toLowerCase()}`)
+    .digest('hex');
+}
+
+async function mintSupabaseSession(
+  supabaseUrl: string,
+  anonKey: string,
+  email: string,
+  password: string,
+): Promise<{ access_token: string; refresh_token: string }> {
+  const tokenRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      apikey: anonKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email, password }),
+  });
+  const tokenData = (await tokenRes.json().catch(() => ({}))) as {
+    access_token?: string;
+    refresh_token?: string;
+    error_description?: string;
+    msg?: string;
+  };
+  if (!tokenRes.ok || !tokenData.access_token || !tokenData.refresh_token) {
+    throw new Error(
+      tokenData.error_description || tokenData.msg || 'Could not establish Supabase session.',
+    );
+  }
+  return {
+    access_token: tokenData.access_token,
+    refresh_token: tokenData.refresh_token,
+  };
+}
+
+async function findUserByEmail(
+  supabaseUrl: string,
+  adminHeaders: Record<string, string>,
+  targetEmail: string,
+): Promise<{
+  id: string;
+  email?: string;
+  app_metadata?: { word_hashes?: string[]; attestation_role?: string };
+} | null> {
+  for (let page = 1; page <= 10; page += 1) {
+    const res = await fetch(
+      `${supabaseUrl}/auth/v1/admin/users?page=${page}&per_page=100`,
+      { headers: adminHeaders },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => ({}))) as {
+      users?: Array<{
+        id: string;
+        email?: string;
+        app_metadata?: { word_hashes?: string[]; attestation_role?: string };
+      }>;
+    };
+    const users = data.users ?? [];
+    const match = users.find((u) => u.email?.toLowerCase() === targetEmail.toLowerCase());
+    if (match) return match;
+    if (users.length < 100) break;
+  }
+  return null;
+}
+
+function trinetraAttestationAuthPlugin(
+  supabaseUrl: string,
+  anonKey: string,
+  serviceRoleKey: string,
+): Plugin {
+  const attachMiddleware = (middlewares: {
+    use: (path: string, fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void;
+  }) => {
+    middlewares.use('/api/auth/attestation-register', async (req, res, next) => {
+      if (req.method !== 'POST') {
+        next();
+        return;
+      }
+      if (!supabaseUrl || !serviceRoleKey || !anonKey) {
+        sendJson(res, 500, { error: 'Server Supabase admin configuration is missing.' });
+        return;
+      }
+      try {
+        const body = await readJsonBody(req);
+        const username = typeof body.username === 'string' ? body.username.trim() : '';
+        const role = typeof body.role === 'string' ? body.role.trim() : 'observer';
+        const words = Array.isArray(body.words)
+          ? body.words.map((w) => (typeof w === 'string' ? w.trim().toLowerCase() : ''))
+          : [];
+
+        if (username.length < 2 || username.length > 64) {
+          sendJson(res, 400, { error: 'Username must be between 2 and 64 characters.' });
+          return;
+        }
+        if (!SELF_REGISTER_ROLES.has(role)) {
+          sendJson(res, 400, { error: 'Unsupported role selection.' });
+          return;
+        }
+        if (words.length !== 12 || words.some((w) => !w)) {
+          sendJson(res, 400, { error: 'All 12 attestation words are required.' });
+          return;
+        }
+
+        const slug = normalizeSlug(username);
+        const internalEmail = deriveInternalEmail(slug);
+        const internalPassword = deriveInternalPassword(serviceRoleKey, internalEmail);
+        const wordHashes = words.map((w, idx) => hashWord(slug, idx, w));
+
+        const adminHeaders = {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          'Content-Type': 'application/json',
+        };
+
+        const createRes = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
+          method: 'POST',
+          headers: adminHeaders,
+          body: JSON.stringify({
+            email: internalEmail,
+            password: internalPassword,
+            email_confirm: true,
+            user_metadata: {
+              full_name: username,
+              requested_role: role,
+            },
+            app_metadata: {
+              attestation_role: role,
+              word_hashes: wordHashes,
+            },
+          }),
+        });
+
+        const createdData = (await createRes.json().catch(() => ({}))) as {
+          id?: string;
+          msg?: string;
+          message?: string;
+          error_description?: string;
+        };
+
+        if (!createRes.ok || !createdData.id) {
+          const msg =
+            createRes.status === 422
+              ? 'This username is already registered. Switch to Sign In to authenticate.'
+              : createdData.msg ||
+                createdData.message ||
+                createdData.error_description ||
+                'Could not register attestation account.';
+          sendJson(res, createRes.status === 422 ? 409 : createRes.status || 400, { error: msg });
+          return;
+        }
+
+        const userId = createdData.id;
+
+        if (role !== 'observer') {
+          const rolesRes = await fetch(
+            `${supabaseUrl}/rest/v1/roles?code=in.(observer,${encodeURIComponent(role)})&select=id,code`,
+            { headers: adminHeaders },
+          );
+          if (rolesRes.ok) {
+            const roleRows = (await rolesRes.json()) as Array<{ id: string; code: string }>;
+            const targetRole = roleRows.find((r) => r.code === role);
+            const observerRole = roleRows.find((r) => r.code === 'observer');
+            if (targetRole) {
+              const assignRes = await fetch(`${supabaseUrl}/rest/v1/user_roles`, {
+                method: 'POST',
+                headers: {
+                  ...adminHeaders,
+                  Prefer: 'resolution=ignore-duplicates',
+                },
+                body: JSON.stringify({ user_id: userId, role_id: targetRole.id }),
+              });
+              if (assignRes.ok && observerRole) {
+                await fetch(
+                  `${supabaseUrl}/rest/v1/user_roles?user_id=eq.${userId}&role_id=eq.${observerRole.id}`,
+                  { method: 'DELETE', headers: adminHeaders },
+                );
+              }
+            }
+          }
+        }
+
+        const session = await mintSupabaseSession(
+          supabaseUrl,
+          anonKey,
+          internalEmail,
+          internalPassword,
+        );
+        sendJson(res, 200, { ok: true, userId, role, session });
+      } catch (err) {
+        sendJson(res, 500, {
+          error: err instanceof Error ? err.message : 'Unexpected attestation registration error.',
+        });
+      }
+    });
+
+    middlewares.use('/api/auth/attestation-signin', async (req, res, next) => {
+      if (req.method !== 'POST') {
+        next();
+        return;
+      }
+      if (!supabaseUrl || !serviceRoleKey || !anonKey) {
+        sendJson(res, 500, { error: 'Server Supabase admin configuration is missing.' });
+        return;
+      }
+      try {
+        const body = await readJsonBody(req);
+        const username = typeof body.username === 'string' ? body.username.trim() : '';
+        const rawAnswers = Array.isArray(body.answers) ? body.answers : [];
+
+        if (username.length < 2 || username.length > 64) {
+          sendJson(res, 400, { error: 'Enter a valid account username.' });
+          return;
+        }
+
+        const seenIndices = new Set<number>();
+        const answers: Array<{ index: number; word: string }> = [];
+        for (const item of rawAnswers) {
+          const obj = item as { index?: unknown; word?: unknown };
+          const index = typeof obj.index === 'number' ? obj.index : -1;
+          const word = typeof obj.word === 'string' ? obj.word.trim().toLowerCase() : '';
+          if (!Number.isInteger(index) || index < 0 || index > 11 || !word || seenIndices.has(index)) {
+            sendJson(res, 400, { error: 'Each requested attestation box must contain a valid word.' });
+            return;
+          }
+          seenIndices.add(index);
+          answers.push({ index, word });
+        }
+
+        if (answers.length < 5) {
+          sendJson(res, 400, { error: 'Verify at least 5 requested attestation boxes.' });
+          return;
+        }
+
+        const slug = normalizeSlug(username);
+        const internalEmail = deriveInternalEmail(slug);
+        const adminHeaders = {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          'Content-Type': 'application/json',
+        };
+
+        const user = await findUserByEmail(supabaseUrl, adminHeaders, internalEmail);
+        const storedHashes = user?.app_metadata?.word_hashes;
+        if (!user || !Array.isArray(storedHashes) || storedHashes.length !== 12) {
+          sendJson(res, 401, {
+            error: 'Account not found or not enrolled in 12-word attestation sign-in.',
+          });
+          return;
+        }
+
+        for (const ans of answers) {
+          if (hashWord(slug, ans.index, ans.word) !== storedHashes[ans.index]) {
+            sendJson(res, 401, {
+              error: `Box #${String(ans.index + 1).padStart(2, '0')} does not match your 12-word attestation key.`,
+            });
+            return;
+          }
+        }
+
+        const internalPassword = deriveInternalPassword(serviceRoleKey, internalEmail);
+        const session = await mintSupabaseSession(
+          supabaseUrl,
+          anonKey,
+          internalEmail,
+          internalPassword,
+        );
+        sendJson(res, 200, { ok: true, userId: user.id, session });
+      } catch (err) {
+        sendJson(res, 500, {
+          error: err instanceof Error ? err.message : 'Unexpected attestation sign-in error.',
+        });
+      }
+    });
+  };
+
+  return {
+    name: 'trinetra-attestation-auth',
+    configureServer(server) {
+      attachMiddleware(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attachMiddleware(server.middlewares);
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const rootEnvDir = path.resolve(__dirname, '../..');
+  const serverEnv = loadEnv(mode, rootEnvDir, '');
+  const supabaseUrl = serverEnv.SUPABASE_URL || serverEnv.VITE_SUPABASE_URL || '';
+  const anonKey = serverEnv.VITE_SUPABASE_ANON_KEY || '';
+  const serviceRoleKey = serverEnv.SUPABASE_SERVICE_ROLE_KEY || '';
+
+  return {
+    envDir: '../..',
+    plugins: [
+      react(),
+      tailwindcss(),
+      trinetraAttestationAuthPlugin(supabaseUrl, anonKey, serviceRoleKey),
+    ],
+    server: {
+      proxy: {
+        '/bhuvan-wms': {
+          target: 'https://bhuvan-vec1.nrsc.gov.in',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/bhuvan-wms/, '/bhuvan/gwc/service/wms'),
+        },
       },
     },
-  },
-  preview: {
-    proxy: {
-      '/bhuvan-wms': {
-        target: 'https://bhuvan-vec1.nrsc.gov.in',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/bhuvan-wms/, '/bhuvan/gwc/service/wms'),
+    preview: {
+      proxy: {
+        '/bhuvan-wms': {
+          target: 'https://bhuvan-vec1.nrsc.gov.in',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/bhuvan-wms/, '/bhuvan/gwc/service/wms'),
+        },
       },
     },
-  },
-  test: {
-    environment: 'jsdom',
-  },
+    test: {
+      environment: 'jsdom',
+    },
+  };
 });

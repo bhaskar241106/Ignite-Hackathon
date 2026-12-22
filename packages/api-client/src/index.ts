@@ -580,6 +580,29 @@ export class TrinetraApiClient {
     return createSuccessResponse({ userId: data.user.id }, meta);
   }
 
+  async signUpWithPassword(
+    email: string,
+    password: string,
+    fullName?: string,
+  ): Promise<ApiResponse<{ userId: Uuid; sessionCreated: boolean }>> {
+    const meta = createMeta();
+    const { data, error } = await this.supabase.auth.signUp({
+      email,
+      password,
+      ...(fullName ? { options: { data: { full_name: fullName } } } : {}),
+    });
+    if (error || !data.user) {
+      return createErrorResponse(
+        { code: ERROR_CODES.VALIDATION_ERROR, message: error?.message ?? 'Account creation failed' },
+        meta,
+      );
+    }
+    return createSuccessResponse(
+      { userId: data.user.id, sessionCreated: Boolean(data.session) },
+      meta,
+    );
+  }
+
   async signOut(): Promise<ApiResponse<{ signedOut: true }>> {
     const meta = createMeta();
     const { error } = await this.supabase.auth.signOut();
