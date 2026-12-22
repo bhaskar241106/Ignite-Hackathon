@@ -22,17 +22,14 @@ import {
 } from '../utils/attestationAuth';
 import { downloadProtectedAttestationPdf } from '../utils/protectedPdf';
 
-type PortalTab = 'create' | 'signin' | 'email';
+type PortalTab = 'create' | 'signin';
 type CreateStep = 1 | 2 | 3;
 
 export function LoginScreen() {
-  const { registerWithAttestation, signInWithAttestation, signIn, authError } = useAuth();
+  const { registerWithAttestation, signInWithAttestation, authError } = useAuth();
 
   const [tab, setTab] = useState<PortalTab>('create');
   const [step, setStep] = useState<CreateStep>(1);
-  const [emailInput, setEmailInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [showEmailPassword, setShowEmailPassword] = useState(false);
 
   // Step 1: Username & Role
   const [username, setUsername] = useState('');
@@ -294,7 +291,7 @@ export function LoginScreen() {
       <main className="relative z-40 flex flex-1 items-center justify-center px-4 pb-10 pt-2">
         <div className="w-full max-w-[540px] rounded-[22px] border border-white/20 bg-white/[0.08] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_32px_64px_-20px_rgba(0,0,0,0.65)] backdrop-blur-2xl sm:p-8">
           {/* Mode Tabs */}
-          <div className="mb-6 grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/35 p-1">
+          <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-black/35 p-1">
             <button
               type="button"
               onClick={() => {
@@ -324,21 +321,6 @@ export function LoginScreen() {
               }`}
             >
               Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTab('email');
-                setErrorMsg(null);
-                setInfoMsg(null);
-              }}
-              className={`rounded-lg py-2 text-xs font-semibold transition ${
-                tab === 'email'
-                  ? 'bg-[#FFE47A] text-[#3B2B00]'
-                  : 'text-[#B6B0A6] hover:text-[#FAF5EB]'
-              }`}
-            >
-              Email Login
             </button>
           </div>
 
@@ -863,97 +845,6 @@ export function LoginScreen() {
                 className="w-full rounded-lg bg-gradient-to-r from-[#FFE47A] via-[#FFD02F] to-[#FF8205] px-4 py-3 text-sm font-bold text-[#1A1404] transition hover:brightness-105 disabled:opacity-50"
               >
                 {submitting ? 'Verifying Key Boxes...' : 'Sign In to Command Centre →'}
-              </button>
-            </form>
-          )}
-
-          {tab === 'email' && (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setErrorMsg(null);
-                setInfoMsg(null);
-                if (!emailInput.trim() || !passwordInput) {
-                  setErrorMsg('Enter your official email and password.');
-                  return;
-                }
-                setSubmitting(true);
-                const err = await signIn(emailInput.trim(), passwordInput);
-                setSubmitting(false);
-                if (err) setErrorMsg(err);
-              }}
-              className="space-y-4"
-            >
-              <div>
-                <h2 className="text-lg font-bold tracking-tight text-[#FAF5EB]">
-                  Officer Email Login
-                </h2>
-                <p className="mt-0.5 text-xs text-[#C7C1B8]">
-                  Sign in with your Supabase email &amp; password credentials.
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="login-official-email"
-                  className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[#C7C1B8]"
-                >
-                  Official Email
-                </label>
-                <input
-                  id="login-official-email"
-                  type="email"
-                  required
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="officer@ap.gov.in"
-                  className="w-full rounded-lg border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-[#FAF5EB] placeholder:text-[#7E786E] focus:border-[#FFE47A] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="login-official-password"
-                  className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-[#C7C1B8]"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="login-official-password"
-                    type={showEmailPassword ? 'text' : 'password'}
-                    required
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    placeholder="Enter password"
-                    className="w-full rounded-lg border border-white/15 bg-black/35 px-3.5 py-2.5 pr-10 text-sm text-[#FAF5EB] placeholder:text-[#7E786E] focus:border-[#FFE47A] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowEmailPassword((v) => !v)}
-                    aria-label="Toggle password visibility"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#C7C1B8] hover:text-[#FAF5EB]"
-                  >
-                    {showEmailPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {errorMsg && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-[#FA500F]/40 bg-[#FA500F]/15 px-3 py-2 text-xs text-[#FFD5C8]"
-                >
-                  {errorMsg}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full rounded-lg bg-gradient-to-r from-[#FFE47A] via-[#FFD02F] to-[#FF8205] px-4 py-3 text-sm font-bold text-[#1A1404] transition hover:brightness-105 disabled:opacity-50"
-              >
-                {submitting ? 'Signing In...' : 'Sign In with Email →'}
               </button>
             </form>
           )}
