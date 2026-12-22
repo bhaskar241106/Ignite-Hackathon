@@ -128,6 +128,27 @@
     .bg-alt { background: var(--band-alt); }
     .bg-obsidian { background: var(--obsidian); color: var(--obsidian-ink); }
 
+    .ap-watermark {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .ap-watermark img {
+      width: min(56vw, 480px);
+      height: auto;
+      opacity: 0.055;
+      filter: saturate(0.85);
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    @media (max-width: 640px) {
+      .ap-watermark img { width: 74vw; opacity: 0.05; }
+    }
+
     /* Top Pixel Scroll Progress */
     .scroll-progress {
       position: fixed;
@@ -1286,6 +1307,9 @@
   </style>
 </head>
 <body>
+  <div class="ap-watermark" aria-hidden="true">
+    <img src="./assets/ap-emblem-watermark.webp" alt="" />
+  </div>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <!-- ======================================================================

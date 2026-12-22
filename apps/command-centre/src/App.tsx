@@ -478,6 +478,16 @@ function CommandCentreGate() {
 export function App() {
   return (
     <AuthProvider>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center overflow-hidden"
+      >
+        <img
+          src="/ap-emblem-watermark.webp"
+          alt=""
+          className="w-[min(55vw,440px)] select-none opacity-[0.045]"
+        />
+      </div>
       <CommandCentreGate />
     </AuthProvider>
   );
