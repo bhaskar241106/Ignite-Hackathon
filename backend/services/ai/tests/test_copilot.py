@@ -126,3 +126,54 @@ def test_fastapi_unauthenticated_and_blocked():
     )
     assert r_blocked.status_code == 200
     assert r_blocked.json()["provider_status"] == "blocked"
+
+
+
+def test_groq_multi_key_fallback(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEYS", "key-1, key-2")
+    monkeypatch.delenv("TRINETRA_LLM_PROVIDER", raising=False)
+    cfg = LLMConfig.from_env()
+    assert cfg.provider == "groq"
+    assert cfg.model == "openai/gpt-oss-20b"
+    assert cfg.base_url == "https://api.groq.com/openai/v1"
+    assert cfg.api_keys == ("key-1", "key-2")
+
+    calls: list[str] = []
+
+    class FakeResp:
+        def __init__(self, status_code: int, body: dict):
+            self.status_code = status_code
+            self._body = body
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise RuntimeError(f"HTTP {self.status_code}")
+
+        def json(self):
+            return self._body
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, headers=None, json=None):
+            auth = (headers or {}).get("Authorization", "")
+            calls.append(auth)
+            if "key-1" in auth:
+                return FakeResp(429, {})
+            return FakeResp(200, {"choices": [{"message": {"content": "Grounded summary"}}]})
+
+    import trinetra_copilot.llm_provider as lp
+    monkeypatch.setattr(lp.httpx, "Client", FakeClient)
+
+    provider = ConfigurableLLMProvider(cfg)
+    res = provider.generate("system", "user")
+    assert res.status == "live_llm"
+    assert res.content == "Grounded summary"
+    assert calls == ["Bearer key-1", "Bearer key-2"]

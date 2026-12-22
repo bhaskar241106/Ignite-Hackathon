@@ -13,7 +13,8 @@ export type NavRouteId =
   | 'heatwave'
   | 'rainfall-ews'
   | 'urban-flood'
-  | 'landslide';
+  | 'landslide'
+  | 'disaster-intelligence';
 
 export interface NavItemConfig {
   id: NavRouteId;
@@ -113,5 +114,11 @@ export const COMMAND_CENTRE_NAV: NavItemConfig[] = [
     label: 'Landslide Risk Monitor',
     implementedInP04: true,
     description: 'Ghat & slope susceptibility, soil saturation & field observations.',
+  },
+  {
+    id: 'disaster-intelligence',
+    label: 'Disaster Intelligence',
+    implementedInP04: true,
+    description: 'Multimodal disaster intelligence: satellite + field + weather + population + infrastructure. Priority-ranked response list with evidence traceability, modality disagreements, and ground truth validation.',
   },
 ];

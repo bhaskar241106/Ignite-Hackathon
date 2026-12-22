@@ -27,17 +27,21 @@ function sendJson(res: ServerResponse, status: number, body: Record<string, unkn
   res.end(JSON.stringify(body));
 }
 
-function normalizeSlug(username: string): string {
-  const cleaned = username
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return cleaned || 'officer';
+function canonicalUsername(username: string): string {
+  return username.trim().toLowerCase();
 }
 
-function deriveInternalEmail(slug: string): string {
-  return `officer.${slug.slice(0, 32)}@trinetra.internal`;
+function deriveInternalEmail(canonicalUser: string): string {
+  const safePrefix =
+    canonicalUser
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 18) || 'officer';
+  const userHash = createHash('sha256')
+    .update(`trinetra-user-v1:${canonicalUser}`)
+    .digest('hex')
+    .slice(0, 16);
+  return `officer.${safePrefix}.${userHash}@trinetra.internal`;
 }
 
 function deriveInternalPassword(serviceRoleKey: string, internalEmail: string): string {
@@ -47,9 +51,9 @@ function deriveInternalPassword(serviceRoleKey: string, internalEmail: string): 
     .slice(0, 48);
 }
 
-function hashWord(slug: string, index: number, word: string): string {
+function hashWord(canonicalUser: string, index: number, word: string): string {
   return createHash('sha256')
-    .update(`trinetra-word-v1:${slug}:${index}:${word.trim().toLowerCase()}`)
+    .update(`trinetra-word-v1:${canonicalUser}:${index}:${word.trim().toLowerCase()}`)
     .digest('hex');
 }
 
@@ -152,10 +156,10 @@ function trinetraAttestationAuthPlugin(
           return;
         }
 
-        const slug = normalizeSlug(username);
-        const internalEmail = deriveInternalEmail(slug);
+        const canonicalUser = canonicalUsername(username);
+        const internalEmail = deriveInternalEmail(canonicalUser);
         const internalPassword = deriveInternalPassword(serviceRoleKey, internalEmail);
-        const wordHashes = words.map((w, idx) => hashWord(slug, idx, w));
+        const wordHashes = words.map((w, idx) => hashWord(canonicalUser, idx, w));
 
         const adminHeaders = {
           apikey: serviceRoleKey,
@@ -282,8 +286,8 @@ function trinetraAttestationAuthPlugin(
           return;
         }
 
-        const slug = normalizeSlug(username);
-        const internalEmail = deriveInternalEmail(slug);
+        const canonicalUser = canonicalUsername(username);
+        const internalEmail = deriveInternalEmail(canonicalUser);
         const adminHeaders = {
           apikey: serviceRoleKey,
           Authorization: `Bearer ${serviceRoleKey}`,
@@ -300,7 +304,7 @@ function trinetraAttestationAuthPlugin(
         }
 
         for (const ans of answers) {
-          if (hashWord(slug, ans.index, ans.word) !== storedHashes[ans.index]) {
+          if (hashWord(canonicalUser, ans.index, ans.word) !== storedHashes[ans.index]) {
             sendJson(res, 401, {
               error: `Box #${String(ans.index + 1).padStart(2, '0')} does not match your 12-word attestation key.`,
             });
@@ -335,12 +339,147 @@ function trinetraAttestationAuthPlugin(
   };
 }
 
+function trinetraGroqCopilotPlugin(
+  groqKeysRaw: string,
+  groqModel: string,
+  groqBaseUrl: string,
+): Plugin {
+  const keys = groqKeysRaw
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
+  const model = groqModel.trim() || 'openai/gpt-oss-20b';
+  const baseUrl = (groqBaseUrl.trim() || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
+
+  const attach = (middlewares: {
+    use: (
+      path: string,
+      handler: (req: IncomingMessage, res: ServerResponse, next: () => void) => void,
+    ) => void;
+  }) => {
+    middlewares.use('/api/copilot/groq', (req, res, next) => {
+      if (req.method !== 'POST') {
+        next();
+        return;
+      }
+      void (async () => {
+        if (keys.length === 0) {
+          sendJson(res, 200, {
+            status: 'provider_unavailable',
+            content: null,
+            model_used: 'deterministic_evidence_grounder',
+          });
+          return;
+        }
+        try {
+          const body = await readJsonBody(req);
+          const question = typeof body.question === 'string' ? body.question.trim() : '';
+          const intent = typeof body.intent === 'string' ? body.intent : 'incident_discovery';
+          const evidenceLines = Array.isArray(body.evidenceLines)
+            ? body.evidenceLines.filter((x): x is string => typeof x === 'string')
+            : [];
+
+          const systemPrompt = [
+            'You are TRINETRA Disaster Response Copilot for Andhra Pradesh State Command Centre.',
+            'Rules: Be concise, operational, and strictly evidence-grounded.',
+            'Never fabricate incidents, satellite observations, or assessments.',
+            'If no TRINETRA database records match, clearly state that no matching records exist in the database while still answering general operational or greeting queries helpfully.',
+            'Never issue autonomous emergency dispatches or declare structures safe.',
+          ].join(' ');
+
+          const evidenceBlock =
+            evidenceLines.length > 0
+              ? `Retrieved TRINETRA Records:\n${evidenceLines.join('\n')}`
+              : 'Retrieved TRINETRA Records: None matching in current database.';
+
+          const userPrompt = `Intent: ${intent}\n${evidenceBlock}\n\nUser Question: ${question}`;
+
+          let lastStatus = 'provider_unavailable';
+          for (const key of keys) {
+            try {
+              const resp = await fetch(`${baseUrl}/chat/completions`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${key}`,
+                },
+                body: JSON.stringify({
+                  model,
+                  temperature: 0.1,
+                  max_tokens: 800,
+                  messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: userPrompt },
+                  ],
+                }),
+              });
+              if (resp.status === 429) {
+                lastStatus = 'rate_limited';
+                continue;
+              }
+              if (resp.status === 401 || resp.status === 403) {
+                lastStatus = 'auth_error';
+                continue;
+              }
+              if (!resp.ok) {
+                lastStatus = 'invalid_response';
+                continue;
+              }
+              const data = (await resp.json()) as {
+                choices?: Array<{ message?: { content?: string } }>;
+              };
+              const text = data.choices?.[0]?.message?.content?.trim();
+              if (!text) {
+                lastStatus = 'invalid_response';
+                continue;
+              }
+              sendJson(res, 200, {
+                status: 'live_llm',
+                content: text,
+                model_used: model,
+              });
+              return;
+            } catch {
+              lastStatus = 'timeout';
+            }
+          }
+
+          sendJson(res, 200, {
+            status: lastStatus,
+            content: null,
+            model_used: 'deterministic_evidence_grounder',
+          });
+        } catch {
+          sendJson(res, 200, {
+            status: 'invalid_response',
+            content: null,
+            model_used: 'deterministic_evidence_grounder',
+          });
+        }
+      })();
+    });
+  };
+
+  return {
+    name: 'trinetra-groq-copilot',
+    configureServer(server) {
+      attach(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attach(server.middlewares);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const rootEnvDir = path.resolve(__dirname, '../..');
   const serverEnv = loadEnv(mode, rootEnvDir, '');
   const supabaseUrl = serverEnv.SUPABASE_URL || serverEnv.VITE_SUPABASE_URL || '';
   const anonKey = serverEnv.VITE_SUPABASE_ANON_KEY || '';
   const serviceRoleKey = serverEnv.SUPABASE_SERVICE_ROLE_KEY || '';
+  const groqKeys = serverEnv.GROQ_API_KEYS || serverEnv.TRINETRA_LLM_API_KEYS || serverEnv.GROQ_API_KEY || '';
+  const groqModel = serverEnv.TRINETRA_LLM_MODEL || 'openai/gpt-oss-20b';
+  const groqBaseUrl = serverEnv.TRINETRA_LLM_BASE_URL || 'https://api.groq.com/openai/v1';
 
   return {
     envDir: '../..',
@@ -348,6 +487,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       trinetraAttestationAuthPlugin(supabaseUrl, anonKey, serviceRoleKey),
+      trinetraGroqCopilotPlugin(groqKeys, groqModel, groqBaseUrl),
     ],
     server: {
       proxy: {
@@ -364,6 +504,20 @@ export default defineConfig(({ mode }) => {
           target: 'https://bhuvan-vec1.nrsc.gov.in',
           changeOrigin: true,
           rewrite: (p) => p.replace(/^\/bhuvan-wms/, '/bhuvan/gwc/service/wms'),
+        },
+      },
+    },
+    build: {
+      chunkSizeWarningLimit: 900,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('maplibre-gl')) return 'maplibre';
+            if (id.includes('leaflet')) return 'leaflet';
+            if (id.includes('jspdf') || id.includes('html2canvas')) return 'pdf';
+            if (id.includes('@supabase')) return 'supabase';
+            return undefined;
+          },
         },
       },
     },

@@ -15,6 +15,7 @@ import {
   Mountain,
   Satellite,
   Sparkles,
+  Target,
   Waves,
 } from 'lucide-react';
 import { COMMAND_CENTRE_NAV, type NavRouteId } from '../navigation/routes';
@@ -35,6 +36,7 @@ const ICONS: Record<NavRouteId, typeof LayoutDashboard> = {
   'rainfall-ews': CloudRain,
   'urban-flood': Droplets,
   landslide: Mountain,
+  'disaster-intelligence': Target,
 };
 
 export interface SidebarNavigationProps {

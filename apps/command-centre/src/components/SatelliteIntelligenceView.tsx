@@ -27,7 +27,7 @@ import type {
   WaterChangeResultRecord,
 } from '@trinetra/api-client';
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from '@trinetra/shared-ui';
-import { INITIAL_AND_PLANNED_LAYERS } from '../gis/layerRegistry';
+import { INITIAL_AND_PLANNED_LAYERS, type GisLayerDefinition } from '../gis/layerRegistry';
 import type { NavRouteId } from '../navigation/routes';
 import { TrinetraMap } from './TrinetraMap';
 import {
@@ -64,6 +64,40 @@ const COMPARISON_MODES: Array<{ id: ComparisonMode; label: string }> = [
   { id: 'year_to_year', label: 'Year-to-Year' },
   { id: 'month_to_month', label: 'Month-to-Month' },
   { id: 'seasonal_baseline', label: 'Seasonal Baseline' },
+];
+
+const SATELLITE_MAP_LAYERS: GisLayerDefinition[] = [
+  ...INITIAL_AND_PLANNED_LAYERS.filter((layer) => layer.category === 'initial'),
+  {
+    id: 'satellite-s1-footprints',
+    displayName: 'Sentinel-1 Product Footprints',
+    dataSource: 'Copernicus Data Space Ecosystem product metadata',
+    visible: true,
+    layerType: 'line',
+    category: 'initial',
+    status: 'ready',
+    style: { color: '#1769E0', opacity: 0.85, lineWidth: 2 },
+  },
+  {
+    id: 'satellite-s2-footprints',
+    displayName: 'Sentinel-2 Product Footprints',
+    dataSource: 'Copernicus Data Space Ecosystem product metadata',
+    visible: true,
+    layerType: 'line',
+    category: 'initial',
+    status: 'ready',
+    style: { color: '#159B68', opacity: 0.85, lineWidth: 2 },
+  },
+  {
+    id: 'satellite-flood-extents',
+    displayName: 'Candidate Flood Extents',
+    dataSource: 'TRINETRA satellite processing results',
+    visible: true,
+    layerType: 'fill',
+    category: 'initial',
+    status: 'ready',
+    style: { color: '#2563eb', opacity: 0.45 },
+  },
 ];
 
 const MONTHS = [
@@ -104,6 +138,27 @@ function filterScenes(
   });
 }
 
+async function loadSatelliteProducts(
+  apiClient: TrinetraApiClient,
+  mission?: 'Sentinel-1' | 'Sentinel-2',
+): Promise<{ data: SatelliteProductRecord[] } | { error: string }> {
+  const products: SatelliteProductRecord[] = [];
+  let offset = 0;
+
+  while (true) {
+    const response = await apiClient.listSatelliteProducts({
+      limit: 100,
+      offset,
+      ...(mission ? { mission } : {}),
+    });
+    if (!response.ok) return { error: response.error.message };
+
+    products.push(...response.data);
+    if (response.data.length < 100) return { data: products };
+    offset += response.data.length;
+  }
+}
+
 function downloadBlob(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -132,6 +187,7 @@ export function SatelliteIntelligenceView({
   const [missionFilter, setMissionFilter] = useState<'ALL' | 'Sentinel-1' | 'Sentinel-2'>('ALL');
   const [selectedDistrictName, setSelectedDistrictName] = useState<string>('');
   const [comparisonMode, setComparisonMode] = useState<ComparisonMode>('before_during');
+  const initializedComparison = useRef(false);
   const [visualMode, setVisualMode] = useState<VisualMode>('side_by_side');
   const [swipePercent, setSwipePercent] = useState<number>(50);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -170,24 +226,44 @@ export function SatelliteIntelligenceView({
     if (!apiClient) return;
     setLoading(true);
     setError(null);
+    let cancelled = false;
     void Promise.all([
-      apiClient.listSatelliteProducts(
-        missionFilter === 'ALL' ? { limit: 60 } : { limit: 60, mission: missionFilter },
-      ),
+      loadSatelliteProducts(apiClient, missionFilter === 'ALL' ? undefined : missionFilter),
       apiClient.listSatelliteProcessingRuns({ limit: 20 }),
       apiClient.listFloodExtentResults({ limit: 20 }),
       apiClient.listWaterChangeResults({ limit: 20 }),
     ]).then(([prodRes, runRes, floodRes, wcRes]) => {
-      if (prodRes.ok) {
+      if (cancelled) return;
+      if ('data' in prodRes) {
         setProducts(prodRes.data);
-        if (prodRes.data.length >= 2) {
-          setObsA((prev) => ({ ...prev, selectedId: prev.selectedId || prodRes.data[0]!.id }));
-          setObsB((prev) => ({ ...prev, selectedId: prev.selectedId || prodRes.data[1]!.id }));
-        } else if (prodRes.data.length === 1) {
-          setObsA((prev) => ({ ...prev, selectedId: prev.selectedId || prodRes.data[0]!.id }));
+        const years = Array.from(
+          new Set(prodRes.data.map((p) => String(new Date(p.acquisition_time).getUTCFullYear()))),
+        ).sort((a, b) => Number(b) - Number(a));
+        const currentYear = years[0] ?? 'ALL';
+        const previousYear = years[1] ?? 'ALL';
+        if (!initializedComparison.current) {
+          setComparisonMode(years.length >= 2 ? 'year_to_year' : 'before_during');
+          initializedComparison.current = true;
         }
+        setObsA((prev) => {
+          const year = prev.year === 'ALL' && years.length >= 2 ? previousYear : prev.year;
+          const selected = filterScenes(prodRes.data, { ...prev, year, selectedId: '' })[0];
+          return { ...prev, year, selectedId: selected?.id ?? '' };
+        });
+        setObsB((prev) => {
+          const year = prev.year === 'ALL' && years.length >= 2 ? currentYear : prev.year;
+          const selected = filterScenes(prodRes.data, { ...prev, year, selectedId: '' })[0];
+          return { ...prev, year, selectedId: selected?.id ?? '' };
+        });
+        setSelectedProduct((prev) =>
+          prev && prodRes.data.some((product) => product.id === prev.id)
+            ? prev
+            : prodRes.data[0] ?? null,
+        );
       } else {
-        setError(prodRes.error.message);
+        setError(prodRes.error);
+        setProducts([]);
+        setSelectedProduct(null);
       }
 
       if (runRes.ok) setRuns(runRes.data);
@@ -195,7 +271,16 @@ export function SatelliteIntelligenceView({
       if (wcRes.ok) setWaterChanges(wcRes.data);
       setLastUpdatedAt(new Date().toISOString());
       setLoading(false);
+    }).catch((loadError: unknown) => {
+      if (!cancelled) {
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load satellite data.');
+      }
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [apiClient, missionFilter]);
 
   const availableYears = useMemo(() => {
@@ -223,45 +308,50 @@ export function SatelliteIntelligenceView({
   ): Record<string, GeoJsonFeatureCollection> => {
     const targetProducts = sceneFilter ? [sceneFilter] : products;
     return {
-      'ap-state-boundary': {
+      'ap-state-boundary': { type: 'FeatureCollection', features: [] },
+      'ap-district-boundaries': districtBoundaryFc ?? { type: 'FeatureCollection', features: [] },
+      'satellite-s1-footprints': {
         type: 'FeatureCollection',
-        features: [
-          ...(showS1Footprints
-            ? targetProducts
-                .filter((p) => p.mission === 'Sentinel-1' && p.footprint)
-                .map((p) => ({
-                  type: 'Feature' as const,
-                  id: p.id,
-                  geometry: p.footprint as unknown as Record<string, unknown>,
-                  properties: { id: p.id, mission: p.mission, acquisition_time: p.acquisition_time },
-                }))
-            : []),
-          ...(showS2Footprints
-            ? targetProducts
-                .filter((p) => p.mission === 'Sentinel-2' && p.footprint)
-                .map((p) => ({
-                  type: 'Feature' as const,
-                  id: p.id,
-                  geometry: p.footprint as unknown as Record<string, unknown>,
-                  properties: { id: p.id, mission: p.mission, acquisition_time: p.acquisition_time },
-                }))
-            : []),
-        ],
+        features: showS1Footprints
+          ? targetProducts
+              .filter((p) => p.mission === 'Sentinel-1' && p.footprint)
+              .map((p) => ({
+                type: 'Feature' as const,
+                id: p.id,
+                geometry: p.footprint as unknown as Record<string, unknown>,
+                properties: { id: p.id, mission: p.mission, acquisition_time: p.acquisition_time },
+              }))
+          : [],
       },
-      'ap-district-boundaries': districtBoundaryFc ?? {
+      'satellite-s2-footprints': {
+        type: 'FeatureCollection',
+        features: showS2Footprints
+          ? targetProducts
+              .filter((p) => p.mission === 'Sentinel-2' && p.footprint)
+              .map((p) => ({
+                type: 'Feature' as const,
+                id: p.id,
+                geometry: p.footprint as unknown as Record<string, unknown>,
+                properties: { id: p.id, mission: p.mission, acquisition_time: p.acquisition_time },
+              }))
+          : [],
+      },
+      'satellite-flood-extents': {
         type: 'FeatureCollection',
         features: showFloodPolygons
-          ? floodExtents.map((f) => ({
-              type: 'Feature' as const,
-              id: f.id,
-              geometry: f.geom as unknown as Record<string, unknown>,
-              properties: {
+          ? floodExtents
+              .filter((f) => !sceneFilter || f.product_id === sceneFilter.id)
+              .map((f) => ({
+                type: 'Feature' as const,
                 id: f.id,
-                water_class: f.water_class,
-                area_sq_km: f.area_sq_km,
-                observation_date: f.observation_date,
-              },
-            }))
+                geometry: f.geom as unknown as Record<string, unknown>,
+                properties: {
+                  id: f.id,
+                  water_class: f.water_class,
+                  area_sq_km: f.area_sq_km,
+                  observation_date: f.observation_date,
+                },
+              }))
           : [],
       },
     };
@@ -670,11 +760,38 @@ export function SatelliteIntelligenceView({
             <select
               aria-label="Comparison mode"
               value={comparisonMode}
-              onChange={(e) => setComparisonMode(e.target.value as ComparisonMode)}
-              className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1 text-[11px] font-medium text-[#17243A]"
+              onChange={(e) => {
+                const mode = e.target.value as ComparisonMode;
+                setComparisonMode(mode);
+                if (mode === 'year_to_year' && availableYears.length >= 2) {
+                  const previousYear = availableYears[1]!;
+                  const currentYear = availableYears[0]!;
+                  setObsA((prev) => {
+                    const selected = filterScenes(products, {
+                      ...prev,
+                      year: previousYear,
+                      selectedId: '',
+                    })[0];
+                    return { ...prev, year: previousYear, selectedId: selected?.id ?? '' };
+                  });
+                  setObsB((prev) => {
+                    const selected = filterScenes(products, {
+                      ...prev,
+                      year: currentYear,
+                      selectedId: '',
+                    })[0];
+                    return { ...prev, year: currentYear, selectedId: selected?.id ?? '' };
+                  });
+                }
+              }}
+              className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1 text-[12px] font-medium text-[#17243A]"
             >
               {COMPARISON_MODES.map((m) => (
-                <option key={m.id} value={m.id}>
+                <option
+                  key={m.id}
+                  value={m.id}
+                  disabled={m.id === 'year_to_year' && availableYears.length < 2}
+                >
                   {m.label}
                 </option>
               ))}
@@ -759,7 +876,7 @@ export function SatelliteIntelligenceView({
                   : 'No scene'}
               </div>
               <TrinetraMap
-                layers={INITIAL_AND_PLANNED_LAYERS}
+                layers={SATELLITE_MAP_LAYERS}
                 boundaryData={boundaryDataA}
                 selectedDistrictName={selectedDistrictName || null}
                 resetSignal={resetSignal}
@@ -774,7 +891,7 @@ export function SatelliteIntelligenceView({
                   : 'No scene'}
               </div>
               <TrinetraMap
-                layers={INITIAL_AND_PLANNED_LAYERS}
+                layers={SATELLITE_MAP_LAYERS}
                 boundaryData={boundaryDataB}
                 selectedDistrictName={selectedDistrictName || null}
                 resetSignal={resetSignal}
@@ -790,7 +907,7 @@ export function SatelliteIntelligenceView({
           >
             <div className="absolute inset-0">
               <TrinetraMap
-                layers={INITIAL_AND_PLANNED_LAYERS}
+                layers={SATELLITE_MAP_LAYERS}
                 boundaryData={boundaryDataB}
                 selectedDistrictName={selectedDistrictName || null}
                 resetSignal={resetSignal}
@@ -802,7 +919,7 @@ export function SatelliteIntelligenceView({
               style={{ clipPath: `inset(0 ${100 - swipePercent}% 0 0)` }}
             >
               <TrinetraMap
-                layers={INITIAL_AND_PLANNED_LAYERS}
+                layers={SATELLITE_MAP_LAYERS}
                 boundaryData={boundaryDataA}
                 selectedDistrictName={selectedDistrictName || null}
                 resetSignal={resetSignal}
@@ -842,7 +959,7 @@ export function SatelliteIntelligenceView({
         ) : (
           <div className={isFullscreen ? 'flex-1' : 'h-[480px] lg:h-[540px]'}>
             <TrinetraMap
-              layers={INITIAL_AND_PLANNED_LAYERS}
+              layers={SATELLITE_MAP_LAYERS}
               boundaryData={boundaryData}
               selectedDistrictName={selectedDistrictName || null}
               resetSignal={resetSignal}
@@ -978,46 +1095,55 @@ export function SatelliteIntelligenceView({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#DFE7F0] text-[11px] font-semibold text-[#64748B]">
-                    <th className="py-2 pr-2">Identifier</th>
-                    <th className="px-2 py-2">Acquisition Date</th>
-                    <th className="px-2 py-2">Mission</th>
-                    <th className="px-2 py-2">Cloud</th>
-                    <th className="px-2 py-2">Status</th>
-                    <th className="py-2 pl-2 text-right">Action</th>
+                  <tr className="border-b border-[#DFE7F0] text-[10px] font-semibold text-[#64748B] uppercase tracking-wider">
+                    <th className="pb-2 pr-4">Product ID</th>
+                    <th className="pb-2 pr-4">Mission</th>
+                    <th className="pb-2 pr-4">Type</th>
+                    <th className="pb-2 pr-4">Acquired (UTC)</th>
+                    <th className="pb-2 pr-4">Cloud %</th>
+                    <th className="pb-2 pr-4">Resolution</th>
+                    <th className="pb-2 pr-4">Source</th>
+                    <th className="pb-2 pr-4">
+                      <StatusBadge status="discovered" />
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EEF2F7]">
-                  {products.map((p) => (
+                <tbody>
+                  {products.map((product) => (
                     <tr
-                      key={p.id}
-                      className={`hover:bg-[#F5F8FC] ${
-                        selectedProduct?.id === p.id ? 'bg-[#EBF3FE]/70' : ''
-                      }`}
+                      key={product.id}
+                      className="border-b border-[#EEF2F7] hover:bg-[#F5F8FC] cursor-pointer"
+                      onClick={() => setSelectedProduct(product)}
                     >
-                      <td className="py-2 pr-2 font-medium text-[#17243A]">
-                        {p.product_identifier}
+                      <td className="py-2 pr-4 font-mono text-[#17243A] truncate max-w-[200px]">
+                        {product.product_identifier}
                       </td>
-                      <td className="px-2 py-2 text-[#64748B]">
-                        {new Date(p.acquisition_time).toLocaleDateString()}
-                      </td>
-                      <td className="px-2 py-2 text-[#17243A]">
-                        {p.mission} ({p.product_type})
-                      </td>
-                      <td className="px-2 py-2 text-[#64748B]">
-                        {p.cloud_cover_pct != null ? `${p.cloud_cover_pct}%` : 'N/A'}
-                      </td>
-                      <td className="px-2 py-2">
-                        <StatusBadge status={p.status} />
-                      </td>
-                      <td className="py-2 pl-2 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedProduct(p)}
-                          className="rounded-md px-2 py-1 text-[11px] font-semibold text-[#1769E0] hover:bg-[#EBF3FE]"
+                      <td className="py-2 pr-4">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            product.mission === 'Sentinel-1'
+                              ? 'bg-[#EBF3FE] text-[#1769E0]'
+                              : 'bg-[#ECFDF5] text-[#159B68]'
+                          }`}
                         >
-                          Inspect
-                        </button>
+                          {product.mission}
+                        </span>
+                      </td>
+                      <td className="py-2 pr-4 text-[#64748B]">{product.product_type}</td>
+                      <td className="py-2 pr-4 text-[#64748B]">
+                        {new Date(product.acquisition_time).toLocaleString()}
+                      </td>
+                      <td className="py-2 pr-4 text-[#64748B]">
+                        {product.cloud_cover_pct != null ? `${product.cloud_cover_pct}%` : 'N/A (SAR)'}
+                      </td>
+                      <td className="py-2 pr-4 text-[#64748B]">
+                        {product.spatial_resolution_m ? `${product.spatial_resolution_m}m` : 'N/A'}
+                      </td>
+                      <td className="py-2 pr-4 text-[#64748B] truncate max-w-[120px]">
+                        {product.source_name}
+                      </td>
+                      <td className="py-2 pr-4">
+                        <StatusBadge status={product.status} />
                       </td>
                     </tr>
                   ))}
@@ -1027,36 +1153,34 @@ export function SatelliteIntelligenceView({
           )}
         </section>
 
-        <div className="xl:col-span-5">
+        <section
+          aria-label="Processing Runs & Flood Summaries"
+          className="rounded-xl border border-[#DFE7F0] bg-white p-4 text-xs shadow-[0_1px_2px_rgba(23,36,58,0.04)] xl:col-span-5"
+        >
           <ProcessingAndFloodSummariesPanel
             runs={runs}
             floodExtents={floodExtents}
             waterChanges={waterChanges}
           />
-        </div>
+        </section>
       </div>
 
-      {/* Sections 13 & 14: Acquisition Timeline + Quick Actions */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <AcquisitionTimelinePanel
-          products={products}
-          onSelectProduct={(p) => setSelectedProduct(p)}
-        />
-        <SatelliteQuickActionsPanel
-          canRunProcessing={canRunProcessing}
-          hasProducts={products.length > 0}
-          onRunProcessingNotice={() =>
-            setServiceNotice(
-              'New processing jobs require connecting the backend Python satellite service (backend/services/satellite) endpoint to @trinetra/api-client.',
-            )
-          }
-          onFocusComparison={() =>
-            comparisonRef.current?.scrollIntoView({ behavior: 'smooth' })
-          }
-          onExportAnalysis={handleExportCsv}
-          onViewReports={onNavigateRoute ? () => onNavigateRoute('analytics') : undefined}
-        />
-      </div>
+      {/* Section 13: Quick Actions */}
+      <SatelliteQuickActionsPanel
+        canRunProcessing={canRunProcessing}
+        hasProducts={products.length > 0}
+        onRunProcessingNotice={() => setServiceNotice('Flood analysis execution requires connecting the Sentinel-1/2 processing pipeline (backend/services/satellite) trigger API to @trinetra/api-client.')}
+        onFocusComparison={() => setIsFullscreen(true)}
+        onExportAnalysis={() => { handleExportCsv(); handleExportGeoJson(); }}
+      />
+
+      {/* Section 14: Acquisition Timeline */}
+      <AcquisitionTimelinePanel
+        products={products}
+        onSelectProduct={setSelectedProduct}
+      />
     </div>
   );
 }
+
+export default SatelliteIntelligenceView;

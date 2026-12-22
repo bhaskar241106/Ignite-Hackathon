@@ -1993,12 +1993,48 @@ export class TrinetraApiClient {
       }
     }
 
-    const answerText =
+    let modelUsed = providerStatus === 'blocked' ? 'policy_guard' : 'deterministic_evidence_grounder';
+    let answerText =
       providerStatus === 'blocked'
         ? lines.join('\n')
         : lines.length === 0
           ? 'No matching TRINETRA records were found (LLM provider unconfigured). No incidents, satellite products, or assessments were fabricated.'
           : `[Deterministic Evidence Summary — External LLM Unconfigured]\n\n${lines.join('\n')}\n\nNote: AI assessments and exposure figures are not officer-verified facts.`;
+
+    const globalFetch = (
+      globalThis as unknown as {
+        fetch?: (
+          input: string,
+          init?: { method?: string; headers?: Record<string, string>; body?: string },
+        ) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
+      }
+    ).fetch;
+
+    if (providerStatus !== 'blocked' && typeof globalFetch === 'function') {
+      try {
+        const llmResp = await globalFetch('/api/copilot/groq', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, intent, evidenceLines: lines }),
+        });
+        if (llmResp.ok) {
+          const llmData = (await llmResp.json()) as {
+            status?: CopilotMessageRecord['provider_status'];
+            content?: string | null;
+            model_used?: string;
+          };
+          if (llmData.status === 'live_llm' && llmData.content) {
+            providerStatus = 'live_llm';
+            modelUsed = llmData.model_used || 'llama-3.3-70b-versatile';
+            answerText = llmData.content;
+          } else if (llmData.status) {
+            providerStatus = llmData.status;
+          }
+        }
+      } catch {
+        // Keep deterministic fallback when server endpoint is unavailable
+      }
+    }
 
     const { data: asstMsg, error: asstErr } = await this.supabase
       .from('copilot_messages')
@@ -2008,7 +2044,7 @@ export class TrinetraApiClient {
         content: answerText,
         intent,
         provider_status: providerStatus,
-        model_used: providerStatus === 'blocked' ? 'policy_guard' : 'deterministic_evidence_grounder',
+        model_used: modelUsed,
         safety_flags: safetyFlags,
       })
       .select('id, conversation_id, role, content, intent, provider_status, model_used, safety_flags, created_at')
