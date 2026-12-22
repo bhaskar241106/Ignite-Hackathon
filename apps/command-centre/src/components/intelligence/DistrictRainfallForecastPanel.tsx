@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronRight,
   CloudRain,
@@ -59,6 +59,18 @@ export const DistrictRainfallForecastPanel: React.FC<DistrictRainfallForecastPan
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [bandFilter, setBandFilter] = useState<ImdBand | 'ALL'>('ALL');
+  const tableWrapperRef = useRef<HTMLDivElement>(null);
+  const selectedRowRef = useRef<HTMLTableRowElement>(null);
+
+  useEffect(() => {
+    const container = tableWrapperRef.current;
+    const row = selectedRowRef.current;
+    if (!container || !row) return;
+    if (typeof container.scrollTo === 'function') {
+      const targetTop = Math.max(0, row.offsetTop - container.clientHeight / 2 + row.clientHeight / 2);
+      container.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }
+  }, [selectedDist]);
   const [overviewFilter, setOverviewFilter] = useState<RainOverviewFilter>('all');
   const [sortBy, setSortBy] = useState<RainSortKey>('72h');
   const [showThresholdInfo, setShowThresholdInfo] = useState(false);
@@ -125,7 +137,7 @@ export const DistrictRainfallForecastPanel: React.FC<DistrictRainfallForecastPan
   return (
     <aside
       aria-label="District Rainfall & Inundation Forecast"
-      className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-3 h-[520px] xl:h-[540px]"
+      className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-3 h-[520px] xl:h-[540px] overflow-hidden"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2 flex-shrink-0">
@@ -285,10 +297,11 @@ export const DistrictRainfallForecastPanel: React.FC<DistrictRainfallForecastPan
 
       {/* E. Accessible District Forecast Table */}
       <div
+        ref={tableWrapperRef}
         tabIndex={0}
         role="region"
         aria-label="District rainfall and IMD classification table"
-        className="intel-table-wrapper flex-1 min-h-0 border border-slate-100 rounded-xl"
+        className="intel-table-wrapper flex-1 min-h-0 overflow-y-auto overflow-x-auto border border-slate-100 rounded-xl"
       >
         {filteredAndSorted.length === 0 ? (
           <div className="h-full min-h-[120px] flex flex-col items-center justify-center p-4 text-center gap-1 bg-[#F5F8FC]">
@@ -324,6 +337,7 @@ export const DistrictRainfallForecastPanel: React.FC<DistrictRainfallForecastPan
                 return (
                   <tr
                     key={r.meta.code}
+                    ref={isSelected ? selectedRowRef : undefined}
                     onClick={() => onSelectDist(r.meta.district)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {

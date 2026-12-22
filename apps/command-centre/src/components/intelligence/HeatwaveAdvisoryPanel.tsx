@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ChevronRight,
@@ -46,6 +46,18 @@ export const HeatwaveAdvisoryPanel: React.FC<HeatwaveAdvisoryPanelProps> = ({
     dataSourceMode === 'live' ? 'live_hi' : 'apsdma_peak'
   );
   const [riskFilter, setRiskFilter] = useState<HeatRiskFilter>('all');
+  const tableWrapperRef = useRef<HTMLDivElement>(null);
+  const selectedRowRef = useRef<HTMLTableRowElement>(null);
+
+  useEffect(() => {
+    const container = tableWrapperRef.current;
+    const row = selectedRowRef.current;
+    if (!container || !row) return;
+    if (typeof container.scrollTo === 'function') {
+      const targetTop = Math.max(0, row.offsetTop - container.clientHeight / 2 + row.clientHeight / 2);
+      container.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }
+  }, [selectedDist]);
 
   // Dynamic risk counts across all 28 districts using existing stress tiers
   const summaryCounts = useMemo(() => {
@@ -96,7 +108,7 @@ export const HeatwaveAdvisoryPanel: React.FC<HeatwaveAdvisoryPanelProps> = ({
   return (
     <aside
       aria-label="State Thermal Stress & Vulnerable Advisories"
-      className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-3 h-[520px] xl:h-[540px]"
+      className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col gap-3 h-[520px] xl:h-[540px] overflow-hidden"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2 flex-shrink-0">
@@ -254,10 +266,11 @@ export const HeatwaveAdvisoryPanel: React.FC<HeatwaveAdvisoryPanelProps> = ({
 
       {/* E. Accessible Scrollable District Ranking Table */}
       <div
+        ref={tableWrapperRef}
         tabIndex={0}
         role="region"
         aria-label="Heatwave thermal ranking across 28 Andhra Pradesh districts"
-        className="intel-table-wrapper flex-1 min-h-0 border border-slate-100 rounded-xl"
+        className="intel-table-wrapper flex-1 min-h-0 overflow-y-auto overflow-x-auto border border-slate-100 rounded-xl"
       >
         {filteredAndSorted.length === 0 ? (
           <div className="h-full min-h-[120px] flex flex-col items-center justify-center p-4 text-center gap-1 bg-[#F5F8FC]">
@@ -300,6 +313,7 @@ export const HeatwaveAdvisoryPanel: React.FC<HeatwaveAdvisoryPanelProps> = ({
                 return (
                   <tr
                     key={r.meta.code}
+                    ref={isSelected ? selectedRowRef : undefined}
                     onClick={() => onSelectDist(r.meta.district)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
