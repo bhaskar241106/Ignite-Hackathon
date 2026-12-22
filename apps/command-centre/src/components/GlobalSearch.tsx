@@ -49,14 +49,14 @@ export function GlobalSearch({ apiClient, onNavigateToGeography }: GlobalSearchP
         <label htmlFor="global-command-search" className="sr-only">
           Global search across districts, mandals, villages, incidents, and events
         </label>
-        <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#64748B]" />
+        <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#514F4B]" />
         <input
           id="global-command-search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search AP districts, incidents, events..."
-          className="w-full rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] py-1.5 pr-8 pl-8.5 text-[13px] text-[#17243A] placeholder:text-[#64748B] focus:border-[#1769E0] focus:bg-white focus:outline-none"
+          className="w-full rounded-md border border-black/20 bg-white py-1.5 pr-8 pl-8.5 text-[13px] text-[#111111] placeholder:text-[#514F4B] focus:border-[#FA500F] focus:bg-white focus:outline-none"
         />
         {open && (
           <button
@@ -74,7 +74,7 @@ export function GlobalSearch({ apiClient, onNavigateToGeography }: GlobalSearchP
         <div
           role="region"
           aria-label="Global search results"
-          className="absolute right-0 left-0 z-50 mt-1.5 max-h-80 overflow-y-auto rounded border border-slate-300 bg-white p-2.5 shadow-2xl"
+          className="absolute right-0 left-0 z-50 mt-1.5 max-h-80 overflow-y-auto rounded-lg border border-[#111111] bg-white p-2.5 shadow-[4px_4px_0_#111111]"
         >
           {loading && <LoadingState message="Searching TRINETRA records..." />}
           {error && <ErrorState title="Search failed" message={error} />}

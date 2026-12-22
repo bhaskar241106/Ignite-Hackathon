@@ -33,11 +33,11 @@ export function NotificationPanel({
         onClick={onToggleOpen}
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
-        className="relative rounded border border-slate-300 bg-slate-50 p-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-1 focus:ring-sky-500"
+        className="relative rounded-md border border-black/20 bg-white p-1.5 text-[#111111] transition hover:bg-[#FFE47A] hover:shadow-[2px_2px_0_#111111] focus:outline-none"
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E10500] px-1 font-mono text-[10px] font-bold text-white">
             {unreadCount}
           </span>
         )}
@@ -47,12 +47,12 @@ export function NotificationPanel({
         <div
           role="region"
           aria-label="Notification Panel"
-          className="absolute right-0 z-50 mt-2 w-80 rounded border border-slate-300 bg-white p-3 shadow-2xl"
+          className="absolute right-0 z-50 mt-2 w-80 rounded-lg border border-[#111111] bg-white p-3 shadow-[4px_4px_0_#111111]"
         >
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+          <div className="flex items-center justify-between border-b border-black/15 pb-2">
             <div>
-              <h3 className="text-xs font-semibold text-slate-800">Notifications</h3>
-              <p className="text-[10px] text-slate-600">
+              <h3 className="text-xs font-semibold text-[#111111]">Notifications</h3>
+              <p className="font-mono text-[10px] text-[#514F4B]">
                 Realtime stream: {realtimeStatus === 'connected' ? 'Subscribed' : 'Disconnected'}
               </p>
             </div>
@@ -61,7 +61,7 @@ export function NotificationPanel({
                 <button
                   type="button"
                   onClick={onMarkAllRead}
-                  className="text-[11px] text-sky-600 hover:underline"
+                  className="font-mono text-[10px] font-semibold text-[#C73A04] hover:underline"
                 >
                   Mark all read
                 </button>
@@ -70,7 +70,7 @@ export function NotificationPanel({
                 type="button"
                 aria-label="Close notifications"
                 onClick={onToggleOpen}
-                className="text-slate-600 hover:text-slate-800"
+                className="text-[#514F4B] hover:text-[#111111]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -88,13 +88,13 @@ export function NotificationPanel({
                 {notifications.map((n) => (
                   <li
                     key={n.id}
-                    className={`rounded border px-2.5 py-2 text-xs ${
+                    className={`rounded-md border px-2.5 py-2 text-xs ${
                       n.read
-                        ? 'border-slate-200 bg-slate-50 text-slate-600'
-                        : 'border-sky-300 bg-sky-50 text-slate-900'
+                        ? 'border-black/15 bg-[#F2EBD9] text-[#514F4B]'
+                        : 'border-[#FFD02F] bg-[#FFE47A]/35 text-[#111111]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[10px] uppercase text-slate-600">
+                    <div className="flex items-center justify-between font-mono text-[10px] uppercase text-[#514F4B]">
                       <span>{n.category}</span>
                       <span>{new Date(n.timestamp).toLocaleTimeString()}</span>
                     </div>

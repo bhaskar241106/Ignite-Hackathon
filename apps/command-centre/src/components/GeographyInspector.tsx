@@ -43,32 +43,32 @@ export function GeographyInspector({
   return (
     <section aria-label="Andhra Pradesh Geography Navigation" className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[#17243A]">
-          <Layers className="h-4 w-4 text-[#1769E0]" />
+        <h2 className="font-display flex items-center gap-2 text-[15px] font-bold text-[#111111]">
+          <Layers className="h-4 w-4 text-[#FA500F]" />
           <span>AP Geography Navigation</span>
         </h2>
         <button
           type="button"
           onClick={onResetOverview}
-          className="rounded-lg border border-[#BFDBFE] bg-[#EBF3FE] px-2.5 py-1 text-[11px] font-medium text-[#1769E0] hover:bg-[#DCEAFE]"
+          className="rounded border border-[#111111] bg-[#FFE47A] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#111111] transition hover:bg-[#FFD02F] hover:shadow-[2px_2px_0_#111111]"
         >
           Reset AP Overview
         </button>
       </div>
 
       <div>
-        <label htmlFor="admin-search" className="block text-[12px] font-medium text-[#64748B]">
+        <label htmlFor="admin-search" className="block font-mono text-[11px] font-medium text-[#514F4B]">
           Search District / Mandal / Village
         </label>
         <div className="relative mt-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#514F4B]" />
           <input
             id="admin-search"
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search name or LGD code..."
-            className="w-full rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] py-1.5 pr-2.5 pl-8 text-[12px] text-[#17243A] placeholder:text-[#64748B] focus:border-[#1769E0] focus:bg-white focus:outline-none"
+            className="w-full rounded-md border border-black/20 bg-[#FAF5EB] py-1.5 pr-2.5 pl-8 text-[12px] text-[#111111] placeholder:text-[#514F4B] focus:border-[#FA500F] focus:bg-white focus:outline-none"
           />
         </div>
         {searchResults.length > 0 && (
@@ -153,11 +153,11 @@ export function GeographyInspector({
         </div>
       </div>
 
-      <div className="rounded-lg border border-[#BFDBFE] bg-[#EBF3FE] p-3 text-xs">
+      <div className="rounded-md border border-black/15 bg-[#F2EBD9] p-3 text-xs">
         <div className="flex items-start gap-2.5">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1769E0]" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FA500F]" />
           <div className="min-w-0 flex-1">
-            <h3 className="text-[13px] font-semibold text-[#17243A]">Geographical Inspector</h3>
+            <h3 className="font-display text-[13px] font-bold text-[#111111]">Geographical Inspector</h3>
             {selectedGeography ? (
               <dl className="mt-1.5 space-y-1 text-[11px]">
                 <div className="flex justify-between">

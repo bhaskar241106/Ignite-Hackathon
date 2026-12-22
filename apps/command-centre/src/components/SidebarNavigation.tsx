@@ -55,13 +55,13 @@ export function SidebarNavigation({
   return (
     <aside
       aria-label="Primary Command Centre Navigation"
-      className={`flex flex-col border-r border-[#DFE7F0] bg-white transition-all duration-150 ${
+      className={`flex flex-col border-r border-black/15 bg-[#FAF5EB] transition-all duration-150 ${
         collapsed ? 'w-16' : 'w-64'
       }`}
     >
-      <div className="flex items-center justify-between border-b border-[#DFE7F0] px-3.5 py-3">
+      <div className="flex items-center justify-between border-b border-black/15 px-3.5 py-3">
         {!collapsed && (
-          <span className="text-[11px] font-semibold tracking-wider text-[#64748B] uppercase">
+          <span className="font-mono text-[10px] font-semibold tracking-wider text-[#514F4B] uppercase">
             AP State Modules
           </span>
         )}
@@ -69,7 +69,7 @@ export function SidebarNavigation({
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="rounded-md p-1 text-[#64748B] hover:bg-[#F5F8FC] hover:text-[#17243A] focus:outline-none focus:ring-2 focus:ring-[#1769E0]/30"
+          className="rounded-md border border-transparent p-1 text-[#514F4B] transition hover:border-black/20 hover:bg-[#FFE47A] hover:text-[#111111] focus:outline-none"
         >
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
@@ -86,18 +86,20 @@ export function SidebarNavigation({
               onClick={() => onSelectRoute(item.id)}
               title={collapsed ? item.label : undefined}
               aria-current={active ? 'page' : undefined}
-              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1769E0]/30 ${
+              className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-[13px] transition ${
                 active
-                  ? 'bg-[#EBF3FE] font-semibold text-[#1769E0]'
-                  : 'font-medium text-[#17243A] hover:bg-[#F5F8FC] hover:text-[#1769E0]'
+                  ? 'border border-[#111111] bg-[#FFE47A] font-semibold text-[#111111] shadow-[2px_2px_0_#111111]'
+                  : 'border border-transparent font-medium text-[#111111] hover:border-black/15 hover:bg-white'
               }`}
             >
               <span className="flex items-center gap-2.5 truncate">
-                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#1769E0]' : 'text-[#64748B]'}`} />
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${active ? 'text-[#111111]' : 'text-[#514F4B]'}`}
+                />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </span>
               {!collapsed && !item.implementedInP04 && item.plannedPrompt && (
-                <span className="ml-1 shrink-0 rounded bg-[#F5F8FC] px-1.5 py-0.5 text-[10px] font-medium text-[#64748B]">
+                <span className="ml-1 shrink-0 rounded border border-black/15 bg-[#F2EBD9] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#514F4B]">
                   {item.plannedPrompt}
                 </span>
               )}

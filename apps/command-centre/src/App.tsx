@@ -444,7 +444,7 @@ function CommandCentreGate() {
 
   if (status === 'config_error') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+      <div className="pixel-grid-canvas flex min-h-screen items-center justify-center p-6">
         <div className="max-w-md space-y-4">
           <ErrorState
             title="Supabase Configuration Missing"
@@ -453,7 +453,7 @@ function CommandCentreGate() {
           <div className="text-center">
             <a
               href="/landing/index.html"
-              className="text-xs font-medium text-sky-700 underline underline-offset-2 hover:text-sky-900"
+              className="font-mono text-xs font-semibold text-[#111111] underline underline-offset-2 hover:text-[#FA500F]"
             >
               ← Return to TriNetra Public Portal
             </a>

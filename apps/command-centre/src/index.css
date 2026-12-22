@@ -1,10 +1,156 @@
 @import "tailwindcss";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
+:root {
+  --tr-canvas: #FAF5EB;
+  --tr-band-alt: #F2EBD9;
+  --tr-surface: #FFFFFF;
+  --tr-ink: #111111;
+  --tr-muted: #514F4B;
+  --tr-border: rgba(17, 17, 17, 0.16);
+  --tr-border-strong: rgba(17, 17, 17, 0.32);
+
+  --px-butter: #FFE47A;
+  --px-canary: #FFD02F;
+  --px-amber: #FFAF00;
+  --px-tangerine: #FF8205;
+  --px-coral: #FA500F;
+  --px-crimson: #E10500;
+
+  --sage-soft: #E3EFE8;
+  --sage-ink: #1C4E36;
+
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
 @layer base {
-  body {
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #f5f8fc;
-    color: #17243a;
+  html {
+    background-color: var(--tr-canvas);
+    color: var(--tr-ink);
   }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--tr-canvas);
+    color: var(--tr-ink);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  code, kbd, pre, .font-mono, .tabular-nums {
+    font-family: var(--font-mono);
+  }
+
+  ::selection {
+    background: var(--px-canary);
+    color: var(--tr-ink);
+  }
+}
+
+.pixel-grid-canvas {
+  background-color: #FAF5EB;
+  background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* ============================================================================
+   Mistral Editorial + Pixel-Geometric Unification Layer
+   Harmonizes all Command Centre modules with the Landing Page palette & UX
+   while preserving dark telemetry surfaces (slate-900 / slate-950 / obsidian).
+   ============================================================================ */
+.trinetra-command-shell .bg-\[\#F5F8FC\],
+.trinetra-command-shell .bg-slate-50 {
+  background-color: #F2EBD9 !important;
+}
+
+.trinetra-command-shell .bg-slate-100 {
+  background-color: #ECE3CE !important;
+}
+
+.trinetra-command-shell .border-\[\#DFE7F0\],
+.trinetra-command-shell .border-slate-200 {
+  border-color: rgba(17, 17, 17, 0.16) !important;
+}
+
+.trinetra-command-shell .border-slate-300 {
+  border-color: rgba(17, 17, 17, 0.26) !important;
+}
+
+.trinetra-command-shell .text-\[\#17243A\],
+.trinetra-command-shell .text-slate-900,
+.trinetra-command-shell .text-slate-800 {
+  color: #111111 !important;
+}
+
+.trinetra-command-shell .text-\[\#64748B\],
+.trinetra-command-shell .text-slate-700,
+.trinetra-command-shell .text-slate-600,
+.trinetra-command-shell .text-slate-500 {
+  color: #514F4B !important;
+}
+
+/* Unify primary action blues/skies -> Mistral Obsidian / Coral / Butter */
+.trinetra-command-shell .bg-\[\#1769E0\],
+.trinetra-command-shell .bg-sky-600,
+.trinetra-command-shell .bg-blue-600,
+.trinetra-command-shell .bg-indigo-600 {
+  background-color: #111111 !important;
+  color: #FAF5EB !important;
+}
+
+.trinetra-command-shell .hover\:bg-sky-700:hover,
+.trinetra-command-shell .hover\:bg-blue-700:hover,
+.trinetra-command-shell .hover\:bg-indigo-700:hover {
+  background-color: #FA500F !important;
+  color: #FFFFFF !important;
+}
+
+.trinetra-command-shell .bg-\[\#EBF3FE\],
+.trinetra-command-shell .bg-sky-50,
+.trinetra-command-shell .bg-blue-50,
+.trinetra-command-shell .bg-indigo-50 {
+  background-color: rgba(255, 228, 122, 0.38) !important;
+}
+
+.trinetra-command-shell .text-\[\#1769E0\],
+.trinetra-command-shell .text-sky-700,
+.trinetra-command-shell .text-sky-600,
+.trinetra-command-shell .text-blue-700,
+.trinetra-command-shell .text-blue-600,
+.trinetra-command-shell .text-indigo-700,
+.trinetra-command-shell .text-indigo-600 {
+  color: #C73A04 !important;
+}
+
+.trinetra-command-shell .border-\[\#BFDBFE\],
+.trinetra-command-shell .border-sky-300,
+.trinetra-command-shell .border-sky-200,
+.trinetra-command-shell .border-blue-300,
+.trinetra-command-shell .border-blue-200,
+.trinetra-command-shell .border-indigo-200 {
+  border-color: rgba(17, 17, 17, 0.24) !important;
+}
+
+.trinetra-command-shell .accent-\[\#1769E0\] {
+  accent-color: #FA500F;
+}
+
+/* Crisp focus outlines matching the Landing Page warm coral focus ring */
+.trinetra-command-shell input:focus,
+.trinetra-command-shell select:focus,
+.trinetra-command-shell textarea:focus {
+  border-color: #FA500F !important;
+  outline: none;
+}
+
+/* Subtle editorial card refinement for white module sections */
+.trinetra-command-shell main section.rounded-xl,
+.trinetra-command-shell main div.rounded-xl.bg-white {
+  border-color: rgba(17, 17, 17, 0.16);
+  box-shadow: 0 2px 6px rgba(17, 17, 17, 0.04), 0 14px 28px -18px rgba(17, 17, 17, 0.10);
 }

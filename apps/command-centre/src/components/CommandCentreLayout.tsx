@@ -37,7 +37,7 @@ export function CommandCentreLayout({
   const currentNav = COMMAND_CENTRE_NAV.find((n) => n.id === activeRoute);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F5F8FC] text-[#17243A]">
+    <div className="trinetra-command-shell flex h-screen w-screen flex-col overflow-hidden bg-[#FAF5EB] text-[#111111]">
       <TopNavigation
         pageTitle={currentNav?.label ?? 'Overview'}
         user={user}
@@ -65,7 +65,16 @@ export function CommandCentreLayout({
           />
         </div>
 
-        <main className="flex-1 overflow-y-auto bg-[#F5F8FC] p-4 lg:p-5">{children}</main>
+        <main className="pixel-grid-canvas flex-1 overflow-y-auto p-4 lg:p-6">{children}</main>
+      </div>
+
+      {/* Signature Landing Page 5-Stop Pixel Horizon Bar */}
+      <div className="grid h-1.5 w-full shrink-0 grid-cols-5" aria-hidden="true">
+        <span className="bg-[#FFE47A]" />
+        <span className="bg-[#FFD02F]" />
+        <span className="bg-[#FF8205]" />
+        <span className="bg-[#FA500F]" />
+        <span className="bg-[#E10500]" />
       </div>
     </div>
   );

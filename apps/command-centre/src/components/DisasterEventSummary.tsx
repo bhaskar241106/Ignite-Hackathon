@@ -18,24 +18,24 @@ export function DisasterEventSummary({
   return (
     <section
       aria-label="Disaster Event Summary"
-      className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)]"
+      className="rounded-lg border border-black/15 bg-white p-4 shadow-[0_2px_6px_rgba(17,17,17,0.04)]"
     >
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[#17243A]">
-          <Calendar className="h-4 w-4 text-[#1769E0]" />
+        <h2 className="font-display flex items-center gap-2 text-[15px] font-bold text-[#111111]">
+          <Calendar className="h-4 w-4 text-[#FA500F]" />
           <span>Disaster Events</span>
         </h2>
-        <span className="text-[12px] text-[#64748B]">{events.length} recorded</span>
+        <span className="font-mono text-[11px] text-[#514F4B]">{events.length} recorded</span>
       </div>
 
       {loading && <LoadingState message="Loading disaster events..." />}
       {error && <ErrorState title="Failed to load disaster events" message={error} onRetry={onRetry} />}
       {!loading && !error && events.length === 0 && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] p-3">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1769E0]" />
+        <div className="flex items-start gap-2.5 rounded-md border border-black/15 bg-[#F2EBD9] p-3">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FA500F]" />
           <div>
-            <p className="text-[13px] font-semibold text-[#17243A]">No disaster events recorded</p>
-            <p className="mt-0.5 text-[12px] text-[#64748B]">
+            <p className="text-[13px] font-semibold text-[#111111]">No disaster events recorded</p>
+            <p className="mt-0.5 text-[12px] text-[#514F4B]">
               No active or historical disaster events exist in the database yet.
             </p>
           </div>

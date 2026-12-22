@@ -121,7 +121,7 @@ export function DashboardOverview({
         </div>
 
         <div className="space-y-4 xl:col-span-4">
-          <div className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)]">
+          <div className="rounded-lg border border-black/15 bg-white p-4 shadow-[0_2px_6px_rgba(17,17,17,0.04)]">
             <GeographyInspector
               districts={districts}
               mandals={mandals}

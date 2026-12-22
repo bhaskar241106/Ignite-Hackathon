@@ -88,34 +88,32 @@ async function mintSupabaseSession(
   };
 }
 
-async function findUserByEmail(
-  supabaseUrl: string,
-  adminHeaders: Record<string, string>,
-  targetEmail: string,
-): Promise<{
+interface AdminAuthUserRecord {
   id: string;
   email?: string;
+  user_metadata?: { full_name?: string };
   app_metadata?: { word_hashes?: string[]; attestation_role?: string };
-} | null> {
+}
+
+async function listAllAdminUsers(
+  supabaseUrl: string,
+  adminHeaders: Record<string, string>,
+): Promise<AdminAuthUserRecord[]> {
+  const all: AdminAuthUserRecord[] = [];
   for (let page = 1; page <= 10; page += 1) {
     const res = await fetch(
       `${supabaseUrl}/auth/v1/admin/users?page=${page}&per_page=100`,
       { headers: adminHeaders },
     );
-    if (!res.ok) return null;
+    if (!res.ok) break;
     const data = (await res.json().catch(() => ({}))) as {
-      users?: Array<{
-        id: string;
-        email?: string;
-        app_metadata?: { word_hashes?: string[]; attestation_role?: string };
-      }>;
+      users?: AdminAuthUserRecord[];
     };
     const users = data.users ?? [];
-    const match = users.find((u) => u.email?.toLowerCase() === targetEmail.toLowerCase());
-    if (match) return match;
+    all.push(...users);
     if (users.length < 100) break;
   }
-  return null;
+  return all;
 }
 
 function trinetraAttestationAuthPlugin(
@@ -294,15 +292,35 @@ function trinetraAttestationAuthPlugin(
           'Content-Type': 'application/json',
         };
 
-        const user = await findUserByEmail(supabaseUrl, adminHeaders, internalEmail);
-        const storedHashes = user?.app_metadata?.word_hashes;
-        if (!user || !Array.isArray(storedHashes) || storedHashes.length !== 12) {
+        const allUsers = await listAllAdminUsers(supabaseUrl, adminHeaders);
+        const enrolledByEmail = allUsers.find(
+          (u) =>
+            u.email?.toLowerCase() === internalEmail.toLowerCase() &&
+            Array.isArray(u.app_metadata?.word_hashes) &&
+            u.app_metadata.word_hashes.length === 12,
+        );
+        const enrolledByName =
+          enrolledByEmail ??
+          allUsers.find(
+            (u) =>
+              u.user_metadata?.full_name?.trim().toLowerCase() === canonicalUser &&
+              Array.isArray(u.app_metadata?.word_hashes) &&
+              u.app_metadata.word_hashes.length === 12,
+          );
+
+        if (!enrolledByName || !enrolledByName.email) {
+          const hasLegacyAccount = allUsers.some(
+            (u) => u.user_metadata?.full_name?.trim().toLowerCase() === canonicalUser,
+          );
           sendJson(res, 401, {
-            error: 'Account not found or not enrolled in 12-word attestation sign-in.',
+            error: hasLegacyAccount
+              ? `Account "${username}" was registered before 5–6-box PDF key verification. Create a fresh account with "${username}" in Create New Account to enroll.`
+              : 'Account not found or not enrolled in 12-word attestation sign-in.',
           });
           return;
         }
 
+        const storedHashes = enrolledByName.app_metadata!.word_hashes!;
         for (const ans of answers) {
           if (hashWord(canonicalUser, ans.index, ans.word) !== storedHashes[ans.index]) {
             sendJson(res, 401, {
@@ -312,14 +330,14 @@ function trinetraAttestationAuthPlugin(
           }
         }
 
-        const internalPassword = deriveInternalPassword(serviceRoleKey, internalEmail);
+        const internalPassword = deriveInternalPassword(serviceRoleKey, enrolledByName.email);
         const session = await mintSupabaseSession(
           supabaseUrl,
           anonKey,
-          internalEmail,
+          enrolledByName.email,
           internalPassword,
         );
-        sendJson(res, 200, { ok: true, userId: user.id, session });
+        sendJson(res, 200, { ok: true, userId: enrolledByName.id, session });
       } catch (err) {
         sendJson(res, 500, {
           error: err instanceof Error ? err.message : 'Unexpected attestation sign-in error.',

@@ -66,14 +66,14 @@ export function StatewideMap({
   return (
     <section
       aria-label="Andhra Pradesh Disaster Situation Map"
-      className="flex h-[480px] flex-col overflow-hidden rounded-xl border border-[#DFE7F0] bg-white shadow-[0_1px_2px_rgba(23,36,58,0.04)]"
+      className="flex h-[480px] flex-col overflow-hidden rounded-lg border border-black/15 bg-white shadow-[0_2px_6px_rgba(17,17,17,0.04)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE7F0] px-4 py-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/15 bg-[#FAF5EB] px-4 py-3 text-xs">
         <div className="flex items-center gap-2.5">
-          <MapPin className="h-4 w-4 text-[#1769E0]" />
-          <h2 className="text-[15px] font-semibold text-[#17243A]">Andhra Pradesh Situation Map</h2>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-0.5 text-[11px] font-medium text-[#64748B]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#1769E0]" />
+          <MapPin className="h-4 w-4 text-[#FA500F]" />
+          <h2 className="font-display text-[15px] font-bold text-[#111111]">Andhra Pradesh Situation Map</h2>
+          <span className="inline-flex items-center gap-1.5 rounded border border-black/15 bg-white px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#514F4B]">
+            <span className="h-1.5 w-1.5 bg-[#FA500F]" />
             {incidents.length} incident markers
           </span>
         </div>
@@ -82,13 +82,13 @@ export function StatewideMap({
           {initialLayers.slice(0, 3).map((layer) => (
             <label
               key={layer.id}
-              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-2.5 py-1 text-[11px] font-medium text-[#17243A] hover:bg-[#EBF3FE]"
+              className="flex cursor-pointer items-center gap-1.5 rounded border border-black/15 bg-white px-2.5 py-1 text-[11px] font-medium text-[#111111] transition hover:bg-[#FFE47A]/40"
             >
               <input
                 type="checkbox"
                 checked={layer.visible}
                 onChange={() => onToggleLayer(layer.id)}
-                className="accent-[#1769E0]"
+                className="accent-[#FA500F]"
               />
               <span>{layer.displayName.replace(' Boundaries', '').replace('Andhra Pradesh ', '')}</span>
             </label>
@@ -96,7 +96,7 @@ export function StatewideMap({
           <button
             type="button"
             onClick={onResetOverview}
-            className="rounded-lg border border-[#BFDBFE] bg-[#EBF3FE] px-2.5 py-1 text-[11px] font-medium text-[#1769E0] hover:bg-[#DCEAFE]"
+            className="rounded border border-[#111111] bg-[#FFE47A] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#111111] transition hover:bg-[#FFD02F] hover:shadow-[2px_2px_0_#111111]"
           >
             AP Overview
           </button>
@@ -121,15 +121,15 @@ export function StatewideMap({
           flyToOnMarkerClick={false}
         />
 
-        <div className="pointer-events-none absolute bottom-2 left-2 rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[10px] text-slate-700">
+        <div className="pointer-events-none absolute bottom-2 left-2 rounded border border-[#111111] bg-[#FAF5EB]/95 px-2.5 py-1.5 font-mono text-[10px] text-[#111111] shadow-[2px_2px_0_#111111]">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
-              <span className="inline-block h-2 w-2 rounded-full bg-sky-400" /> Boundaries
+              <span className="inline-block h-2 w-2 bg-[#FF8205]" /> Boundaries
             </span>
             <span className="flex items-center gap-1">
-              <span className="inline-block h-2 w-2 rounded-full bg-rose-500" /> Incidents
+              <span className="inline-block h-2 w-2 bg-[#E10500]" /> Incidents
             </span>
-            <span className="font-mono text-slate-600">
+            <span className="font-mono text-[#514F4B]">
               {cursorCoords ? `${cursorCoords.lat}, ${cursorCoords.lon}` : 'EPSG:4326'}
             </span>
           </div>
