@@ -294,6 +294,7 @@ export const DamBreakIntelligence: React.FC<DamBreakIntelligenceProps> = ({ onIn
 
     return items.sort((a, b) => {
       if (sortBy === 'eta') return a.etaMins - b.etaMins;
+      if (sortBy === 'distance') return a.distanceKm - b.distanceKm;
       if (sortBy === 'population') return b.population - a.population;
       if (b.severityRank !== a.severityRank) return b.severityRank - a.severityRank;
       return a.etaMins - b.etaMins;
@@ -421,7 +422,7 @@ export const DamBreakIntelligence: React.FC<DamBreakIntelligenceProps> = ({ onIn
 
       {/* Main Two-Column Operational Workspace: Left Map (65-70%) + Right Impact Panel (30-35%) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-        <div className="xl:col-span-8 bg-white border border-slate-200 rounded-2xl p-2 shadow-xs h-[460px] sm:h-[520px] xl:h-[580px] min-h-[420px]">
+        <div className="relative xl:col-span-8 bg-white border border-slate-200 rounded-2xl p-2 shadow-xs h-[460px] sm:h-[520px] xl:h-[580px] min-h-[420px]">
           <IntelligenceLeafletMap
             center={mapCenter}
             zoom={mapZoom}
@@ -430,6 +431,17 @@ export const DamBreakIntelligence: React.FC<DamBreakIntelligenceProps> = ({ onIn
             markers={markers}
             className="h-full rounded-xl border-slate-100"
           />
+          <div className="pointer-events-none absolute bottom-4 left-4 z-[400] flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-[#17243A] shadow-sm">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-1.5 w-4 rounded bg-[#0284c7]" /> Inundation Path
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#f59e0b]" /> Impact Zone
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#10b981]" /> Evacuation Site
+            </span>
+          </div>
         </div>
 
         <div className="xl:col-span-4 min-w-0">

@@ -117,7 +117,15 @@ describe('UserProfileMenu, NotificationPanel & ModulePlaceholder', () => {
           onToggleOpen={() => {}}
           onMarkAllRead={() => {}}
         />
-        <ModulePlaceholder item={COMMAND_CENTRE_NAV.find((n) => n.id === 'historical-analysis')!} />
+        <ModulePlaceholder
+          item={{
+            id: 'landslide',
+            label: 'Planned Module',
+            implementedInP04: false,
+            plannedPrompt: 'P14',
+            description: 'Scheduled module placeholder.',
+          }}
+        />
       </>,
     );
     expect(screen.getByText('No live notifications')).toBeTruthy();

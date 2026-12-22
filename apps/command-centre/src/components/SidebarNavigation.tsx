@@ -10,7 +10,6 @@ import {
   Droplets,
   FileSearch,
   Flame,
-  History,
   LayoutDashboard,
   Map as MapIcon,
   Mountain,
@@ -36,7 +35,6 @@ const ICONS: Record<NavRouteId, typeof LayoutDashboard> = {
   'rainfall-ews': CloudRain,
   'urban-flood': Droplets,
   landslide: Mountain,
-  'historical-analysis': History,
 };
 
 export interface SidebarNavigationProps {

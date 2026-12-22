@@ -313,7 +313,7 @@ export const DamSimulationControls: React.FC<DamSimulationControlsProps> = ({
             <div className="flex items-center justify-between gap-1">
               <span className="text-[10px] font-bold text-[#D93636] inline-flex items-center gap-1 truncate">
                 <Activity className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
-                <span className="truncate">Simulated Surge</span>
+                <span className="truncate">Simulated Discharge</span>
               </span>
               <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-red-100 text-[#D93636]">
                 MODEL

@@ -13,8 +13,7 @@ export type NavRouteId =
   | 'heatwave'
   | 'rainfall-ews'
   | 'urban-flood'
-  | 'landslide'
-  | 'historical-analysis';
+  | 'landslide';
 
 export interface NavItemConfig {
   id: NavRouteId;
@@ -114,12 +113,5 @@ export const COMMAND_CENTRE_NAV: NavItemConfig[] = [
     label: 'Landslide Risk Monitor',
     implementedInP04: true,
     description: 'Ghat & slope susceptibility, soil saturation & field observations.',
-  },
-  {
-    id: 'historical-analysis',
-    label: 'Historical Analysis',
-    implementedInP04: false,
-    plannedPrompt: 'P14',
-    description: 'Temporal recovery monitoring and past event comparisons.',
   },
 ];

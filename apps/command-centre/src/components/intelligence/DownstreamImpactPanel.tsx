@@ -16,7 +16,7 @@ import { PointWeatherTelemetry } from '../../services/intelligence/OpenMeteoServ
 import { TelemetryState } from './DamSimulationControls';
 
 export type RiskSeverity = 'critical' | 'high' | 'moderate' | 'low';
-export type SettlementSortKey = 'risk' | 'eta' | 'population';
+export type SettlementSortKey = 'risk' | 'eta' | 'distance' | 'population';
 
 export interface AssessedSettlement {
   index: number;
@@ -192,6 +192,7 @@ export const DownstreamImpactPanel: React.FC<DownstreamImpactPanelProps> = ({
           >
             <option value="risk">Highest Risk First</option>
             <option value="eta">Earliest Arrival (ETA)</option>
+            <option value="distance">Distance (Nearest)</option>
             <option value="population">Highest Population</option>
           </select>
         </div>
