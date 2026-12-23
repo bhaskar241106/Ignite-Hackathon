@@ -12,6 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from .operational_zones import router as operational_zones_router
+
 from .data import (
     get_default_weights,
     get_disclaimers,
@@ -783,6 +785,10 @@ app.add_middleware(
 @app.get("/api/health")
 def health():
     return {"ok": True, "service": "trinetra-fusion"}
+
+
+app.include_router(operational_zones_router)
+app.include_router(operational_zones_router, prefix="/api")
 
 
 @app.post("/api/ranking")

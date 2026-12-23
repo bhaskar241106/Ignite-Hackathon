@@ -486,6 +486,198 @@ function trinetraGroqCopilotPlugin(
         }
       })();
     });
+
+    middlewares.use('/api/vision/groq', (req, res, next) => {
+      if (req.method !== 'POST') {
+        next();
+        return;
+      }
+      void (async () => {
+        if (keys.length === 0) {
+          sendJson(res, 200, {
+            status: 'provider_unavailable',
+            content: null,
+            model_used: 'unconfigured',
+          });
+          return;
+        }
+        try {
+          const body = await readJsonBody(req);
+          const question = typeof body.question === 'string' ? body.question.trim() : '';
+
+          const rawImages: Array<{
+            imageUrl?: string;
+            imageDataUrl?: string;
+            title?: string;
+            description?: string;
+          }> = Array.isArray(body.images)
+            ? (body.images as Array<Record<string, unknown>>).slice(0, 5).map((item) => ({
+                imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl.trim() : '',
+                imageDataUrl: typeof item.imageDataUrl === 'string' ? item.imageDataUrl.trim() : '',
+                title: typeof item.title === 'string' ? item.title.trim() : '',
+                description: typeof item.description === 'string' ? item.description.trim() : '',
+              }))
+            : [
+                {
+                  imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '',
+                  imageDataUrl: typeof body.imageDataUrl === 'string' ? body.imageDataUrl.trim() : '',
+                  title: typeof body.title === 'string' ? body.title.trim() : '',
+                  description: typeof body.description === 'string' ? body.description.trim() : '',
+                },
+              ];
+
+          const resolvedDataUrls: string[] = [];
+          const contextNotes: string[] = [];
+
+          for (const [idx, item] of rawImages.entries()) {
+            let finalUrl = item.imageDataUrl || '';
+            if (!finalUrl && item.imageUrl) {
+              const imgResp = await fetch(item.imageUrl);
+              if (imgResp.ok) {
+                const mime = imgResp.headers.get('content-type') || 'image/jpeg';
+                const buf = Buffer.from(await imgResp.arrayBuffer());
+                finalUrl = `data:${mime};base64,${buf.toString('base64')}`;
+              }
+            }
+            if (finalUrl) {
+              resolvedDataUrls.push(finalUrl);
+              const meta = [item.title, item.description].filter(Boolean).join(' — ');
+              if (meta) contextNotes.push(`Image ${idx + 1}: ${meta}`);
+            }
+          }
+
+          if (resolvedDataUrls.length === 0) {
+            sendJson(res, 200, { status: 'invalid_image', content: null });
+            return;
+          }
+
+          const visionModel = 'qwen/qwen3.8-27b';
+          const contextBlock =
+            contextNotes.length > 0 ? `\nContext:\n${contextNotes.join('\n')}` : '';
+
+          const prompt = question
+            ? `You are TRINETRA Disaster Image Analyst.${contextBlock}\nAnswer the officer's question based strictly on what is visible in the image(s): ${question}`
+            : [
+                `You are TRINETRA Disaster Image Analyst for Andhra Pradesh State Command Centre. Analyze the ${resolvedDataUrls.length > 1 ? `${resolvedDataUrls.length} field photographs together as one location/incident batch` : 'field photograph'}.${contextBlock}`,
+                'Return ONLY valid JSON (no markdown code fences) matching this exact schema:',
+                '{',
+                '  "disaster_type": "Flooding | Structural Damage | Road Blockage | Landslide | Fire / Smoke | Medical / Casualty | Unclear / No Hazard",',
+                '  "confidence_pct": <integer 0-100 representing DISASTER HAZARD EVIDENCE STRENGTH — NOT confidence that a scene is safe. Use this strict rubric: 0-15 = normal/calm scene or no visible hazard; 16-40 = minor or ambiguous anomaly; 41-70 = moderate visible hazard (localized water, partial blockage, minor damage); 71-95 = severe unmistakable disaster (deep flooding, collapsed structure, heavy debris, fire/smoke, blood/injury).>,',
+                '  "severity": "critical | high | moderate | low | none",',
+                '  "summary": "<2-3 sentence objective description of what is visible across the image(s)>",',
+                '  "detected_signals": [',
+                '    { "label": "Debris", "present": <boolean>, "detail": "<short note>" },',
+                '    { "label": "Water / Flooding", "present": <boolean>, "detail": "<short note>" },',
+                '    { "label": "Blood / Injury / Medical", "present": <boolean>, "detail": "<short note>" },',
+                '    { "label": "Structural / Road Damage", "present": <boolean>, "detail": "<short note>" }',
+                '  ],',
+                '  "actionable_insights": ["<concrete response action 1>", "<concrete response action 2>"],',
+                '  "disclaimer": "AI visual estimate from field imagery; verify with ground personnel."',
+                '}',
+              ].join('\n');
+
+          const contentParts: Array<
+            { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
+          > = [{ type: 'text', text: prompt }];
+          for (const url of resolvedDataUrls) {
+            contentParts.push({ type: 'image_url', image_url: { url } });
+          }
+
+          let lastStatus = 'provider_unavailable';
+          for (const key of keys) {
+            try {
+              const resp = await fetch(`${baseUrl}/chat/completions`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${key}`,
+                },
+                body: JSON.stringify({
+                  model: visionModel,
+                  temperature: 0.1,
+                  max_tokens: 700,
+                  messages: [{ role: 'user', content: contentParts }],
+                }),
+              });
+              if (resp.status === 429) {
+                lastStatus = 'rate_limited';
+                continue;
+              }
+              if (resp.status === 401 || resp.status === 403) {
+                lastStatus = 'auth_error';
+                continue;
+              }
+              if (!resp.ok) {
+                lastStatus = 'invalid_response';
+                continue;
+              }
+              const data = (await resp.json()) as {
+                choices?: Array<{ message?: { content?: string } }>;
+              };
+              const text = data.choices?.[0]?.message?.content?.trim();
+              if (!text) {
+                lastStatus = 'invalid_response';
+                continue;
+              }
+
+              let parsedAnalysis: Record<string, unknown> | null = null;
+              if (!question) {
+                const cleaned = text
+                  .replace(/^```(?:json)?\s*/i, '')
+                  .replace(/\s*```$/i, '')
+                  .trim();
+                try {
+                  parsedAnalysis = JSON.parse(cleaned) as Record<string, unknown>;
+                  const signals = Array.isArray(parsedAnalysis.detected_signals)
+                    ? (parsedAnalysis.detected_signals as Array<{ present?: boolean }>)
+                    : [];
+                  const presentCount = signals.filter((s) => s?.present === true).length;
+                  const dtype = String(parsedAnalysis.disaster_type || '').toLowerCase();
+                  const sev = String(parsedAnalysis.severity || '').toLowerCase();
+                  let conf = Number(parsedAnalysis.confidence_pct ?? 0);
+                  if (!Number.isFinite(conf)) conf = 0;
+                  conf = Math.max(0, Math.min(100, Math.round(conf)));
+
+                  if ((dtype.includes('no hazard') || dtype.includes('unclear') || sev === 'none') && presentCount === 0) {
+                    conf = Math.min(conf, 10);
+                  } else if (presentCount === 0 && sev === 'low') {
+                    conf = Math.min(conf, 30);
+                  } else if (presentCount === 1 && sev === 'moderate') {
+                    conf = Math.min(conf, 70);
+                  }
+                  parsedAnalysis.confidence_pct = conf;
+                } catch {
+                  parsedAnalysis = null;
+                }
+              }
+
+              sendJson(res, 200, {
+                status: 'live_llm',
+                content: text,
+                analysis: parsedAnalysis,
+                image_count: resolvedDataUrls.length,
+                model_used: visionModel,
+              });
+              return;
+            } catch {
+              lastStatus = 'timeout';
+            }
+          }
+
+          sendJson(res, 200, {
+            status: lastStatus,
+            content: null,
+            model_used: visionModel,
+          });
+        } catch {
+          sendJson(res, 200, {
+            status: 'invalid_response',
+            content: null,
+            model_used: 'qwen/qwen3.8-27b',
+          });
+        }
+      })();
+    });
   };
 
   return {
@@ -520,6 +712,7 @@ export default defineConfig(({ mode }) => {
     '/api/sources': { target: fusionApiUrl, changeOrigin: true },
     '/api/audit': { target: fusionApiUrl, changeOrigin: true },
     '/api/health': { target: fusionApiUrl, changeOrigin: true },
+    '/api/operational-zones': { target: fusionApiUrl, changeOrigin: true },
   };
 
   return {

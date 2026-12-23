@@ -34,12 +34,15 @@ import type {
   GeoJsonFeatureCollection,
   IncidentSummaryRecord,
   LocationExposureSummary,
+  OperationalZoneRecord,
   TrinetraApiClient,
 } from '@trinetra/api-client';
 import { EmptyState, ErrorState, LoadingState } from '@trinetra/shared-ui';
 import type { GisLayerDefinition } from '../gis/layerRegistry';
 import { GeographyInspector, type SelectedGeography } from './GeographyInspector';
 import { StatewideMap } from './StatewideMap';
+import type { GeoPolygonResult } from './geo/MapDrawingOverlay';
+import { OperationalAlertZonesPanel } from './geo/OperationalAlertZonesPanel';
 import {
   AddDatasetModal,
   DatasetDetailsModal,
@@ -106,6 +109,14 @@ export interface GeographicalIntelligenceViewProps {
   onCoordinateHover: (coords: { lon: number; lat: number } | null) => void;
   onToggleLayer: (layerId: string) => void;
   onResetOverview: () => void;
+  operationalZones?: OperationalZoneRecord[] | undefined;
+  operationalZonesLoading?: boolean;
+  operationalZonesError?: string | null;
+  onRefreshOperationalZones?: () => void;
+  onOperationalZoneUpserted?: (zone: OperationalZoneRecord) => void;
+  onSelectOperationalZone?: ((zoneId: string) => void) | undefined;
+  editingOperationalZone?: OperationalZoneRecord | null;
+  onClearEditingOperationalZone?: () => void;
 }
 
 export function GeographicalIntelligenceView({
@@ -130,10 +141,39 @@ export function GeographicalIntelligenceView({
   onCoordinateHover,
   onToggleLayer,
   onResetOverview,
+  operationalZones = [],
+  operationalZonesLoading = false,
+  operationalZonesError = null,
+  onRefreshOperationalZones,
+  onOperationalZoneUpserted,
+  onSelectOperationalZone,
+  editingOperationalZone = null,
+  onClearEditingOperationalZone,
 }: GeographicalIntelligenceViewProps) {
   const mapSectionRef = useRef<HTMLDivElement>(null);
   const roadmapSectionRef = useRef<HTMLElement>(null);
   const spatialQueryRef = useRef<HTMLElement>(null);
+
+  // Operational Alert Zones Drawing State
+  const [drawingActive, setDrawingActive] = useState(false);
+  const [pendingDrawing, setPendingDrawing] = useState<GeoPolygonResult | null>(null);
+  const [focusBounds, setFocusBounds] = useState<[number, number, number, number] | null>(null);
+
+  useEffect(() => {
+    if (editingOperationalZone?.geometry?.geometry_geojson) {
+      setDrawingActive(true);
+      setPendingDrawing(null);
+      mapSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [editingOperationalZone]);
+
+  const drawingInitialVertices = useMemo(() => {
+    const ring = editingOperationalZone?.geometry?.geometry_geojson?.coordinates?.[0];
+    if (!ring || ring.length < 4) return null;
+    return ring
+      .slice(0, -1)
+      .map((pt: number[]) => [Number(pt[0]), Number(pt[1])] as [number, number]);
+  }, [editingOperationalZone]);
 
   // Admin search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -475,6 +515,21 @@ export function GeographicalIntelligenceView({
             resetSignal={resetSignal}
             cursorCoords={cursorCoords}
             selectedDistrictName={selectedDistrictName}
+            operationalZones={operationalZones}
+            onOperationalZoneSelect={onSelectOperationalZone}
+            focusBounds={focusBounds}
+            draftBoundary={pendingDrawing?.geojson ?? null}
+            drawingActive={drawingActive}
+            drawingInitialVertices={drawingInitialVertices}
+            drawingInitialType={editingOperationalZone?.geometry?.geometry_type ?? 'rectangle'}
+            onDrawingConfirm={(res) => {
+              setPendingDrawing(res);
+              setDrawingActive(false);
+            }}
+            onDrawingCancel={() => {
+              setDrawingActive(false);
+              onClearEditingOperationalZone?.();
+            }}
             onCoordinateHover={onCoordinateHover}
             onToggleLayer={onToggleLayer}
             onResetOverview={onResetOverview}
@@ -589,12 +644,43 @@ export function GeographicalIntelligenceView({
           </div>
         </section>
 
-        {/* Spatial Exposure Baseline & Custom Spatial Query */}
-        <section
-          ref={spatialQueryRef}
-          aria-label="Spatial Exposure Baseline"
-          className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)] xl:col-span-6"
-        >
+        {/* Operational Alert Zones (Primary Section replacing Spatial Exposure Baseline slot) */}
+        <OperationalAlertZonesPanel
+          apiClient={apiClient}
+          user={user}
+          zones={operationalZones}
+          loading={operationalZonesLoading}
+          error={operationalZonesError}
+          pendingDrawing={pendingDrawing}
+          editingZone={editingOperationalZone}
+          selectedGeographyLabel={selectedGeography?.unit.name || selectedDistrictName || 'Andhra Pradesh'}
+          districtBoundaryFc={boundaryData['ap-district-boundaries'] ?? null}
+          onStartCreateDrawing={() => {
+            onClearEditingOperationalZone?.();
+            setPendingDrawing(null);
+            setDrawingActive(true);
+            mapSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+          }}
+          onClearPendingDrawing={() => {
+            setPendingDrawing(null);
+            onClearEditingOperationalZone?.();
+          }}
+          onRefreshZones={() => onRefreshOperationalZones?.()}
+          onZoneUpserted={(zone) => onOperationalZoneUpserted?.(zone)}
+          onSelectZoneId={(id) => onSelectOperationalZone?.(id)}
+          onZoomToZone={(bounds) => {
+            setFocusBounds(bounds);
+            mapSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+      </div>
+
+      {/* Secondary Analytical View: Spatial Exposure Baseline (Preserved) */}
+      <section
+        ref={spatialQueryRef}
+        aria-label="Spatial Exposure Baseline"
+        className="rounded-xl border border-[#DFE7F0] bg-white p-4 shadow-[0_1px_2px_rgba(23,36,58,0.04)]"
+      >
           <div className="mb-3">
             <h2 className="text-[15px] font-semibold text-[#17243A]">
               Spatial Exposure Baseline ({(queryRadius / 1000).toFixed(1)} km Query)
@@ -706,7 +792,6 @@ export function GeographicalIntelligenceView({
             </button>
           </div>
         </section>
-      </div>
 
       {/* Section 8: Planned Future Layers (12-card grid) */}
       <section

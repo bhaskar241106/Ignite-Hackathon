@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,10 +48,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import `in`.gov.ap.trinetra.field.cloud.SupabaseUploader
 import `in`.gov.ap.trinetra.field.data.IncidentStore
 import `in`.gov.ap.trinetra.field.location.GpsHelper
 import `in`.gov.ap.trinetra.field.model.GpsReading
 import `in`.gov.ap.trinetra.field.model.IncidentReport
+import `in`.gov.ap.trinetra.field.sms.SmsGatewayCodec
+import kotlinx.coroutines.launch
 import `in`.gov.ap.trinetra.field.ui.theme.FieldSection
 import `in`.gov.ap.trinetra.field.ui.theme.SectionDivider
 import `in`.gov.ap.trinetra.field.ui.theme.TrinetraIcons
@@ -68,11 +72,13 @@ private val SEVERITIES = listOf("Critical", "High", "Medium", "Low")
 @Composable
 fun FieldCaptureScreen(
   store: IncidentStore,
+  uploader: SupabaseUploader,
   officerName: String,
   onOfficerNameChange: (String) -> Unit,
   onSaved: (IncidentReport) -> Unit,
 ) {
   val context = LocalContext.current
+  val scope = rememberCoroutineScope()
   var gpsReading by remember { mutableStateOf<GpsReading?>(null) }
   var gpsLocked by remember { mutableStateOf(false) }
   var gpsStatus by remember { mutableStateOf("Waiting for GPS lock") }
@@ -145,6 +151,56 @@ fun FieldCaptureScreen(
     if (added.isNotEmpty()) {
       photoPaths = photoPaths + added
     }
+  }
+
+  var pendingSmsReport by remember { mutableStateOf<IncidentReport?>(null) }
+  val smsPermLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.RequestPermission(),
+  ) { granted ->
+    val rpt = pendingSmsReport
+    pendingSmsReport = null
+    if (granted && rpt != null) {
+      SmsGatewayCodec.sendSmsReport(context, rpt)
+        .onSuccess { msg ->
+          isErrorBanner = false
+          statusBanner = msg
+        }
+        .onFailure { err ->
+          isErrorBanner = true
+          statusBanner = err.message ?: "SMS failed"
+        }
+    } else if (!granted) {
+      isErrorBanner = true
+      statusBanner = "SEND_SMS permission denied."
+    }
+  }
+
+  fun buildDraftReport(): IncidentReport? {
+    val lat = manualLat.toDoubleOrNull()
+    val lon = manualLon.toDoubleOrNull()
+    if (lat == null || lon == null) {
+      isErrorBanner = true
+      statusBanner = "Please get GPS coordinates or enter Latitude & Longitude."
+      return null
+    }
+    if (title.isBlank() && description.isBlank()) {
+      isErrorBanner = true
+      statusBanner = "Please enter an incident title or situation notes."
+      return null
+    }
+    return IncidentReport(
+      id = "INC-${UUID.randomUUID().toString().take(8).uppercase()}",
+      officerName = officerName.ifBlank { "Field Officer" },
+      title = title.ifBlank { "$category Report" },
+      category = category,
+      severity = severity,
+      description = description.trim(),
+      latitude = lat,
+      longitude = lon,
+      accuracyMeters = gpsReading?.accuracyMeters,
+      gpsProvider = gpsReading?.provider ?: "manual",
+      photoPaths = photoPaths,
+    )
   }
 
   LaunchedEffect(Unit) {
@@ -384,44 +440,77 @@ fun FieldCaptureScreen(
         }
       }
 
+      // Mode 1: Online Direct Upload
       Ux4gButton(
-        label = "Save Incident Offline",
-        containerColor = Ux4gColors.Success,
+        label = "Send Online to Website (Mode 1)",
+        icon = TrinetraIcons.Send,
         onClick = {
-          val lat = manualLat.toDoubleOrNull()
-          val lon = manualLon.toDoubleOrNull()
-          if (lat == null || lon == null) {
-            isErrorBanner = true
-            statusBanner = "Please get GPS coordinates or enter Latitude & Longitude."
-            return@Ux4gButton
-          }
-          if (title.isBlank() && description.isBlank()) {
-            isErrorBanner = true
-            statusBanner = "Please enter an incident title or situation notes."
-            return@Ux4gButton
-          }
-          val report = IncidentReport(
-            id = "INC-${UUID.randomUUID().toString().take(8).uppercase()}",
-            officerName = officerName.ifBlank { "Field Officer" },
-            title = title.ifBlank { "$category Report" },
-            category = category,
-            severity = severity,
-            description = description.trim(),
-            latitude = lat,
-            longitude = lon,
-            accuracyMeters = gpsReading?.accuracyMeters,
-            gpsProvider = gpsReading?.provider ?: "manual",
-            photoPaths = photoPaths,
-          )
+          val report = buildDraftReport() ?: return@Ux4gButton
           onSaved(report)
-          title = ""
-          description = ""
-          photoPaths = emptyList()
           isErrorBanner = false
-          statusBanner = "Saved (${report.id}). Ready in Exports tab."
+          statusBanner = "Uploading ${report.id} + ${report.photoPaths.size} photo(s)..."
+          scope.launch {
+            uploader.uploadIncidentReport(report)
+              .onSuccess { msg ->
+                title = ""
+                description = ""
+                photoPaths = emptyList()
+                isErrorBanner = false
+                statusBanner = msg
+              }
+              .onFailure { err ->
+                isErrorBanner = true
+                statusBanner = err.message ?: "Online upload failed (saved offline)."
+              }
+          }
         },
         modifier = Modifier.fillMaxWidth(),
       )
+
+      // Mode 2: Offline SMS to 9704915150 + Mode 3: No Network Offline Save
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Ux4gOutlinedButton(
+          label = "SMS -> 9704915150",
+          onClick = {
+            val report = buildDraftReport() ?: return@Ux4gOutlinedButton
+            onSaved(report)
+            val hasSms = ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+            if (hasSms) {
+              SmsGatewayCodec.sendSmsReport(context, report)
+                .onSuccess { msg ->
+                  title = ""
+                  description = ""
+                  photoPaths = emptyList()
+                  isErrorBanner = false
+                  statusBanner = msg
+                }
+                .onFailure { err ->
+                  isErrorBanner = true
+                  statusBanner = err.message ?: "SMS failed"
+                }
+            } else {
+              pendingSmsReport = report
+              smsPermLauncher.launch(Manifest.permission.SEND_SMS)
+            }
+          },
+          modifier = Modifier.weight(1f),
+        )
+
+        Ux4gButton(
+          label = "Save Offline (USB)",
+          containerColor = Ux4gColors.Success,
+          onClick = {
+            val report = buildDraftReport() ?: return@Ux4gButton
+            onSaved(report)
+            title = ""
+            description = ""
+            photoPaths = emptyList()
+            isErrorBanner = false
+            statusBanner = "Saved (${report.id}). Export ZIP in Exports tab."
+          },
+          modifier = Modifier.weight(1f),
+        )
+      }
       Spacer(modifier = Modifier.height(8.dp))
     }
   }

@@ -1,6 +1,12 @@
+import { useState } from 'react';
 import { MapPin } from 'lucide-react';
-import type { GeoJsonFeatureCollection, IncidentSummaryRecord } from '@trinetra/api-client';
+import type {
+  GeoJsonFeatureCollection,
+  IncidentSummaryRecord,
+  OperationalZoneRecord,
+} from '@trinetra/api-client';
 import type { GisLayerDefinition } from '../gis/layerRegistry';
+import type { GeoPolygonResult } from './geo/MapDrawingOverlay';
 import { TrinetraMap } from './TrinetraMap';
 
 export interface StatewideMapProps {
@@ -19,6 +25,15 @@ export interface StatewideMapProps {
   flyToOnMarkerClick?: boolean;
   selectedDistrictName?: string | null | undefined;
   onSelectDistrictName?: ((districtName: string) => void) | undefined;
+  operationalZones?: OperationalZoneRecord[] | undefined;
+  onOperationalZoneSelect?: ((zoneId: string) => void) | undefined;
+  focusBounds?: [number, number, number, number] | null | undefined;
+  drawingActive?: boolean;
+  drawingInitialVertices?: Array<[number, number]> | null | undefined;
+  drawingInitialType?: 'rectangle' | 'polygon';
+  onDrawingConfirm?: ((result: GeoPolygonResult) => void) | undefined;
+  onDrawingCancel?: (() => void) | undefined;
+  draftBoundary?: { type: 'Polygon'; coordinates: number[][][] } | null | undefined;
 }
 
 export function StatewideMap({
@@ -36,18 +51,44 @@ export function StatewideMap({
   flyToOnMarkerClick = false,
   selectedDistrictName = null,
   onSelectDistrictName,
+  operationalZones = [],
+  onOperationalZoneSelect,
+  focusBounds = null,
+  drawingActive = false,
+  drawingInitialVertices = null,
+  drawingInitialType = 'rectangle',
+  onDrawingConfirm,
+  onDrawingCancel,
+  draftBoundary = null,
 }: StatewideMapProps) {
+  const [statusFilter, setStatusFilter] = useState<'open' | 'closed' | 'all'>('open');
+  const [showOperationalZones, setShowOperationalZones] = useState(true);
   const initialLayers = layers.filter((l) => l.category === 'initial');
+
+  const isIncidentClosed = (status: string) => status === 'resolved' || status === 'closed';
+
+  const visibleIncidents = incidents.filter((i) => {
+    const closed = isIncidentClosed(i.current_status);
+    if (statusFilter === 'open') return !closed;
+    if (statusFilter === 'closed') return closed;
+    return true;
+  });
 
   const incidentMarkers: GeoJsonFeatureCollection = {
     type: 'FeatureCollection',
-    features: incidents
+    features: visibleIncidents
       .filter((i) => i.location && Array.isArray(i.location.coordinates))
       .map((i) => ({
         type: 'Feature',
         id: i.id,
         geometry: i.location as unknown as Record<string, unknown>,
-        properties: { id: i.id, title: i.title, severity: i.severity },
+        properties: {
+          id: i.id,
+          title: i.title,
+          severity: i.severity,
+          status: i.current_status,
+          isClosed: isIncidentClosed(i.current_status),
+        },
       })),
   };
 
@@ -73,12 +114,65 @@ export function StatewideMap({
           <MapPin className="h-4 w-4 text-[#FA500F]" />
           <h2 className="font-display text-[15px] font-bold text-[#111111]">Andhra Pradesh Situation Map</h2>
           <span className="inline-flex items-center gap-1.5 rounded border border-black/15 bg-white px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#514F4B]">
-            <span className="h-1.5 w-1.5 bg-[#FA500F]" />
-            {incidents.length} incident markers
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                statusFilter === 'closed' ? 'bg-emerald-600' : 'bg-red-600'
+              }`}
+            />
+            {visibleIncidents.length} incident markers
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Filter map incidents by status"
+            className="inline-flex items-center overflow-hidden rounded border border-black/15 bg-white text-[11px] font-medium"
+          >
+            <button
+              type="button"
+              onClick={() => setStatusFilter('open')}
+              className={`flex items-center gap-1 px-2.5 py-1 transition ${
+                statusFilter === 'open'
+                  ? 'bg-red-600 text-white'
+                  : 'text-[#111111] hover:bg-red-50'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  statusFilter === 'open' ? 'bg-white' : 'bg-red-600'
+                }`}
+              />
+              Open
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatusFilter('closed')}
+              className={`flex items-center gap-1 border-l border-black/10 px-2.5 py-1 transition ${
+                statusFilter === 'closed'
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-[#111111] hover:bg-emerald-50'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  statusFilter === 'closed' ? 'bg-white' : 'bg-emerald-600'
+                }`}
+              />
+              Closed
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatusFilter('all')}
+              className={`border-l border-black/10 px-2.5 py-1 transition ${
+                statusFilter === 'all'
+                  ? 'bg-[#111111] text-white'
+                  : 'text-[#111111] hover:bg-slate-100'
+              }`}
+            >
+              All
+            </button>
+          </div>
           {initialLayers.slice(0, 3).map((layer) => (
             <label
               key={layer.id}
@@ -93,6 +187,15 @@ export function StatewideMap({
               <span>{layer.displayName.replace(' Boundaries', '').replace('Andhra Pradesh ', '')}</span>
             </label>
           ))}
+          <label className="flex cursor-pointer items-center gap-1.5 rounded border border-black/15 bg-white px-2.5 py-1 text-[11px] font-medium text-[#111111] transition hover:bg-[#FFE47A]/40">
+            <input
+              type="checkbox"
+              checked={showOperationalZones}
+              onChange={(e) => setShowOperationalZones(e.target.checked)}
+              className="accent-red-600"
+            />
+            <span>Alert Zones ({operationalZones.filter((z) => z.status !== 'resolved' && z.status !== 'archived').length})</span>
+          </label>
           <button
             type="button"
             onClick={onResetOverview}
@@ -119,6 +222,16 @@ export function StatewideMap({
           onIncidentMarkerSelect={onSelectIncident}
           onEvidenceMarkerSelect={onSelectEvidence}
           flyToOnMarkerClick={false}
+          operationalZones={operationalZones}
+          showOperationalZones={showOperationalZones}
+          onOperationalZoneSelect={onOperationalZoneSelect}
+          focusBounds={focusBounds}
+          drawingActive={drawingActive}
+          drawingInitialVertices={drawingInitialVertices}
+          drawingInitialType={drawingInitialType}
+          onDrawingConfirm={onDrawingConfirm}
+          onDrawingCancel={onDrawingCancel}
+          draftBoundary={draftBoundary}
         />
 
         <div className="pointer-events-none absolute bottom-2 left-2 rounded border border-[#111111] bg-[#FAF5EB]/95 px-2.5 py-1.5 font-mono text-[10px] text-[#111111] shadow-[2px_2px_0_#111111]">

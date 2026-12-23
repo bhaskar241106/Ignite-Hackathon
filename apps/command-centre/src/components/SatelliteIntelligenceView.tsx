@@ -5,6 +5,7 @@ import {
   BookOpen,
   Calendar,
   Columns2,
+  Crop,
   Database,
   Download,
   Eye,
@@ -21,6 +22,7 @@ import type {
   AuthenticatedUserContext,
   FloodExtentResultRecord,
   GeoJsonFeatureCollection,
+  OperationalZoneRecord,
   SatelliteProcessingRunRecord,
   SatelliteProductRecord,
   TrinetraApiClient,
@@ -175,12 +177,16 @@ export function SatelliteIntelligenceView({
   districtBoundaryFc,
   user,
   onNavigateRoute,
+  operationalZones = [],
+  onSelectOperationalZone,
 }: {
   apiClient: TrinetraApiClient | null;
   districts?: AdminUnitRecord[];
   districtBoundaryFc?: GeoJsonFeatureCollection | undefined;
   user?: AuthenticatedUserContext | undefined;
   onNavigateRoute?: ((route: NavRouteId) => void) | undefined;
+  operationalZones?: OperationalZoneRecord[] | undefined;
+  onSelectOperationalZone?: ((zoneId: string) => void) | undefined;
 }) {
   const comparisonRef = useRef<HTMLElement>(null);
 
@@ -191,6 +197,8 @@ export function SatelliteIntelligenceView({
   const [visualMode, setVisualMode] = useState<VisualMode>('side_by_side');
   const [swipePercent, setSwipePercent] = useState<number>(50);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [cropMode, setCropMode] = useState(false);
+  const [cropBounds, setCropBounds] = useState<[number, number, number, number] | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
 
   const [products, setProducts] = useState<SatelliteProductRecord[]>([]);
@@ -823,6 +831,34 @@ export function SatelliteIntelligenceView({
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setCropMode((m) => !m)}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                cropMode
+                  ? 'border-[#1769E0] bg-[#1769E0] text-white'
+                  : 'border-[#DFE7F0] bg-[#F5F8FC] text-[#17243A] hover:bg-[#EBF3FE]'
+              }`}
+              title="Drag a crop rectangle on the left map to zoom & sync both sides"
+            >
+              <Crop className="h-3.5 w-3.5" />
+              <span>{cropMode ? 'Drawing Crop (Drag Left Map)' : 'Crop AOI'}</span>
+            </button>
+            {cropBounds && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCropBounds(null);
+                  setCropMode(false);
+                  setResetSignal((s) => s + 1);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DFE7F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#64748B] hover:text-[#17243A]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Reset Crop</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -881,6 +917,14 @@ export function SatelliteIntelligenceView({
                 selectedDistrictName={selectedDistrictName || null}
                 resetSignal={resetSignal}
                 flyToOnMarkerClick={false}
+                focusBounds={cropBounds}
+                operationalZones={operationalZones}
+                onOperationalZoneSelect={onSelectOperationalZone}
+                cropMode={cropMode}
+                onCropBoundsSelect={(bounds) => {
+                  setCropBounds(bounds);
+                  setCropMode(false);
+                }}
               />
             </div>
             <div className="relative h-full">
@@ -896,6 +940,9 @@ export function SatelliteIntelligenceView({
                 selectedDistrictName={selectedDistrictName || null}
                 resetSignal={resetSignal}
                 flyToOnMarkerClick={false}
+                focusBounds={cropBounds}
+                operationalZones={operationalZones}
+                onOperationalZoneSelect={onSelectOperationalZone}
               />
             </div>
           </div>
@@ -912,6 +959,9 @@ export function SatelliteIntelligenceView({
                 selectedDistrictName={selectedDistrictName || null}
                 resetSignal={resetSignal}
                 flyToOnMarkerClick={false}
+                focusBounds={cropBounds}
+                operationalZones={operationalZones}
+                onOperationalZoneSelect={onSelectOperationalZone}
               />
             </div>
             <div
@@ -924,6 +974,9 @@ export function SatelliteIntelligenceView({
                 selectedDistrictName={selectedDistrictName || null}
                 resetSignal={resetSignal}
                 flyToOnMarkerClick={false}
+                focusBounds={cropBounds}
+                operationalZones={operationalZones}
+                onOperationalZoneSelect={onSelectOperationalZone}
               />
             </div>
             <div
@@ -964,6 +1017,14 @@ export function SatelliteIntelligenceView({
               selectedDistrictName={selectedDistrictName || null}
               resetSignal={resetSignal}
               flyToOnMarkerClick={false}
+              focusBounds={cropBounds}
+              operationalZones={operationalZones}
+              onOperationalZoneSelect={onSelectOperationalZone}
+              cropMode={cropMode}
+              onCropBoundsSelect={(bounds) => {
+                setCropBounds(bounds);
+                setCropMode(false);
+              }}
             />
           </div>
         )}

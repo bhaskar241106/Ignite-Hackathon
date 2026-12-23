@@ -11,7 +11,9 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
+  Upload,
 } from 'lucide-react';
+import { readZipEntries } from '../utils/zipReader';
 import type {
   AuthenticatedUserContext,
   EvidenceRecordItem,
@@ -47,10 +49,60 @@ type IntegrityState =
   | 'Integrity Mismatch'
   | 'Verification Failed';
 
+interface VisionSignal {
+  label: string;
+  present: boolean;
+  detail?: string;
+}
+
+interface VisionAnalysisResult {
+  disaster_type: string;
+  confidence_pct: number;
+  severity: string;
+  summary: string;
+  detected_signals: VisionSignal[];
+  actionable_insights: string[];
+  disclaimer?: string;
+  model_used?: string;
+}
+
+const VISION_CACHE_KEY = 'trinetra_vision_cache_v2';
+
+function loadVisionCache(): Record<string, VisionAnalysisResult> {
+  try {
+    const raw = localStorage.getItem(VISION_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, VisionAnalysisResult>) : {};
+  } catch {
+    return {};
+  }
+}
+
 async function computeSha256Hex(buffer: ArrayBuffer): Promise<string> {
   const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function compressImageUrlToDataUrl(url: string, maxDim = 768): Promise<string | null> {
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const blob = await resp.blob();
+    const bitmap = await createImageBitmap(blob);
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(64, Math.round(bitmap.width * scale));
+    const h = Math.max(64, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    bitmap.close();
+    return canvas.toDataURL('image/jpeg', 0.78);
+  } catch {
+    return null;
+  }
 }
 
 export function EvidenceInspectionView({
@@ -75,6 +127,16 @@ export function EvidenceInspectionView({
   const [selected, setSelected] = useState<EvidenceRecordItem | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>('overview');
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [visionCache, setVisionCache] = useState<Record<string, VisionAnalysisResult>>(loadVisionCache);
+  const [visionLoading, setVisionLoading] = useState(false);
+  const [visionAnswer, setVisionAnswer] = useState<string | null>(null);
+  const [visionModel, setVisionModel] = useState<string | null>(null);
+  const [visionError, setVisionError] = useState<string | null>(null);
+  const [visionQuestion, setVisionQuestion] = useState('');
+  const [batchSelectedIds, setBatchSelectedIds] = useState<string[]>([]);
+  const [batchLoading, setBatchLoading] = useState(false);
+  const [batchResult, setBatchResult] = useState<VisionAnalysisResult | null>(null);
+  const [batchError, setBatchError] = useState<string | null>(null);
   const [history, setHistory] = useState<EvidenceVerificationRecord[]>([]);
   const [verifyStatus, setVerifyStatus] = useState<
     'officer_reported' | 'independently_verified' | 'disputed'
@@ -86,8 +148,137 @@ export function EvidenceInspectionView({
   const [computedHash, setComputedHash] = useState<string | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [importingZip, setImportingZip] = useState(false);
 
   const canVerify = ['state_admin', 'command_operator', 'analyst'].includes(user.primaryRole);
+  const canUpload = ['state_admin', 'command_operator', 'field_officer'].includes(user.primaryRole);
+
+  const toDeterministicUuid = async (seed: string): Promise<string> => {
+    const hex = await computeSha256Hex(new TextEncoder().encode(seed).buffer);
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  };
+
+  const handleUsbZipUpload = async (file: File) => {
+    if (!apiClient) return;
+    setImportingZip(true);
+    setActionNotice(null);
+    setError(null);
+
+    try {
+      const entries = await readZipEntries(await file.arrayBuffer());
+      const incidentsEntry = entries.find((e) => e.name.endsWith('incidents.json'));
+      if (!incidentsEntry) {
+        throw new Error('Selected ZIP does not contain incidents.json from TRINETRA Field.');
+      }
+
+      const rawList = JSON.parse(new TextDecoder('utf-8').decode(incidentsEntry.bytes)) as Array<{
+        id: string;
+        officerName?: string;
+        title?: string;
+        category?: string;
+        severity?: string;
+        description?: string;
+        latitude: number;
+        longitude: number;
+        createdAtEpochMs?: number;
+      }>;
+
+      const catRes = await apiClient.listIncidentCategories();
+      const categories = catRes.ok ? catRes.data : [];
+      const defaultCatId = categories[0]?.id;
+      if (!defaultCatId) {
+        throw new Error('No active incident_categories found in Supabase.');
+      }
+
+      const matchCategoryId = (catName?: string): string => {
+        const lower = (catName ?? '').toLowerCase();
+        const found = categories.find(
+          (c) =>
+            c.display_name.toLowerCase() === lower ||
+            c.code.toLowerCase().replace(/_/g, ' ') === lower ||
+            (lower.includes('flood') && c.code === 'flooding') ||
+            (lower.includes('medical') && c.code === 'medical_emergency') ||
+            (lower.includes('other') && c.code === 'other_infrastructure_damage'),
+        );
+        return found?.id ?? defaultCatId;
+      };
+
+      let importedIncidents = 0;
+      let importedPhotos = 0;
+
+      for (const item of rawList) {
+        const incidentUuid = await toDeterministicUuid(`usb-incident:${item.id}`);
+        const sev = (item.severity ?? 'moderate').toLowerCase();
+        const validSeverity: 'critical' | 'high' | 'moderate' | 'low' =
+          sev === 'critical' || sev === 'high' || sev === 'moderate' || sev === 'low'
+            ? sev
+            : sev === 'medium'
+              ? 'moderate'
+              : 'moderate';
+
+        const incRes = await apiClient.createIncident({
+          id: incidentUuid,
+          category_id: matchCategoryId(item.category),
+          title: item.title || `${item.category ?? 'Field'} Report (${item.id})`,
+          description: item.description || 'Imported from TRINETRA Field USB Bundle.',
+          severity: validSeverity,
+          location_geojson: {
+            type: 'Point',
+            coordinates: [Number(item.longitude), Number(item.latitude)],
+          },
+          reported_at: item.createdAtEpochMs
+            ? new Date(item.createdAtEpochMs).toISOString()
+            : new Date().toISOString(),
+          reporter_id: user.userId,
+          idempotency_key: `usb-${item.id}`,
+          metadata: {
+            source: 'usb_snowball_bundle',
+            field_incident_id: item.id,
+            officer_name: item.officerName ?? 'Field Officer',
+          },
+        });
+        if (incRes.ok) importedIncidents++;
+
+        const matchingPhotos = entries.filter((e) =>
+          e.name.startsWith(`photos/${item.id}_`),
+        );
+        for (const photo of matchingPhotos) {
+          const photoName = photo.name.split('/').pop() || 'photo.jpg';
+          const evUuid = await toDeterministicUuid(`usb-photo:${item.id}:${photoName}`);
+          const ext = photoName.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+          const upRes = await apiClient.uploadIncidentEvidenceMedia({
+            incidentId: incidentUuid,
+            evidenceId: evUuid,
+            mediaType: 'photo',
+            mimeType: ext,
+            byteSize: photo.bytes.byteLength,
+            fileName: photoName,
+            fileData: photo.bytes,
+            uploadedBy: user.userId,
+            title: `${item.title ?? item.id} — ${photoName}`,
+            capturedAt: item.createdAtEpochMs
+              ? new Date(item.createdAtEpochMs).toISOString()
+              : new Date().toISOString(),
+            locationGeojson: {
+              type: 'Point',
+              coordinates: [Number(item.longitude), Number(item.latitude)],
+            },
+            metadata: { source: 'usb_snowball_bundle', field_incident_id: item.id },
+          });
+          if (upRes.ok) importedPhotos++;
+        }
+      }
+
+      setActionNotice(
+        `USB Bundle imported: ${importedIncidents} new incident(s) and ${importedPhotos} photo(s) synced to Evidence Inspection.`,
+      );
+      await loadEvidence();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to import USB ZIP bundle.');
+    } finally {
+      setImportingZip(false);
+    }
+  };
 
   const loadEvidence = useCallback(async () => {
     if (!apiClient) return;
@@ -117,6 +308,10 @@ export function EvidenceInspectionView({
   useEffect(() => {
     setIntegrityState('Not Verified');
     setComputedHash(null);
+    setVisionAnswer(null);
+    setVisionModel(null);
+    setVisionError(null);
+    setVisionQuestion('');
 
     if (!apiClient || !selected) {
       setSignedUrl(null);
@@ -140,6 +335,178 @@ export function EvidenceInspectionView({
     }
   }, [apiClient, selected, media]);
 
+  const persistVisionCache = useCallback((evId: string, result: VisionAnalysisResult) => {
+    setVisionCache((prev) => {
+      const next = { ...prev, [evId]: result };
+      try {
+        localStorage.setItem(VISION_CACHE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
+
+  const analyzeImageWithGroq = useCallback(
+    async (customQuestion?: string) => {
+      if (!signedUrl || !selected) return;
+      setVisionLoading(true);
+      setVisionError(null);
+      try {
+        const compressed = await compressImageUrlToDataUrl(signedUrl, 768);
+        const resp = await fetch('/api/vision/groq', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...(compressed ? { imageDataUrl: compressed } : { imageUrl: signedUrl }),
+            title: selected.title,
+            description: selected.summary ?? '',
+            question: customQuestion?.trim() || '',
+          }),
+        });
+        const data = (await resp.json()) as {
+          status?: string;
+          content?: string | null;
+          analysis?: VisionAnalysisResult | null;
+          model_used?: string;
+          error?: string;
+        };
+        if (data.status === 'live_llm') {
+          setVisionModel(data.model_used ?? 'qwen/qwen3.8-27b');
+          if (customQuestion?.trim()) {
+            setVisionAnswer(data.content ?? null);
+          } else if (data.analysis) {
+            persistVisionCache(selected.id, {
+              ...data.analysis,
+              model_used: data.model_used ?? 'qwen/qwen3.8-27b',
+            });
+          } else if (data.content) {
+            setVisionAnswer(data.content);
+          }
+        } else {
+          setVisionError(data.error || `Groq Vision unavailable (${data.status ?? 'error'}).`);
+        }
+      } catch (err) {
+        setVisionError(err instanceof Error ? err.message : 'Failed to analyze image.');
+      } finally {
+        setVisionLoading(false);
+      }
+    },
+    [signedUrl, selected, persistVisionCache],
+  );
+
+  // Automatically analyze incoming photos in the background as soon as they arrive
+  useEffect(() => {
+    if (!apiClient || items.length === 0 || media.length === 0) return;
+    let cancelled = false;
+    const unanalyzedPhotos = items
+      .filter((ev) => {
+        if (visionCache[ev.id]) return false;
+        const m = media.find((item) => item.evidence_id === ev.id);
+        return m?.media_type === 'photo';
+      })
+      .slice(0, 3);
+
+    if (unanalyzedPhotos.length === 0) return;
+
+    void (async () => {
+      for (const ev of unanalyzedPhotos) {
+        if (cancelled) break;
+        const m = media.find((item) => item.evidence_id === ev.id);
+        if (!m) continue;
+        const urlRes = await apiClient.getSignedMediaUrl(m.storage_bucket, m.storage_path, 300);
+        if (!urlRes.ok || cancelled) continue;
+        try {
+          const compressed = await compressImageUrlToDataUrl(urlRes.data.signedUrl, 640);
+          const resp = await fetch('/api/vision/groq', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...(compressed ? { imageDataUrl: compressed } : { imageUrl: urlRes.data.signedUrl }),
+              title: ev.title,
+              description: ev.summary ?? '',
+            }),
+          });
+          const data = (await resp.json()) as {
+            status?: string;
+            analysis?: VisionAnalysisResult | null;
+            model_used?: string;
+          };
+          if (data.status === 'live_llm' && data.analysis && !cancelled) {
+            persistVisionCache(ev.id, {
+              ...data.analysis,
+              model_used: data.model_used ?? 'qwen/qwen3.8-27b',
+            });
+          }
+          await new Promise((r) => setTimeout(r, 1500));
+        } catch {
+          // Skip background error; user can still inspect manually
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [apiClient, items, media, visionCache, persistVisionCache]);
+
+  const handleAnalyzeBatch = async () => {
+    if (!apiClient || batchSelectedIds.length < 2) return;
+    setBatchLoading(true);
+    setBatchError(null);
+    setBatchResult(null);
+    try {
+      const targetItems = items.filter((ev) => batchSelectedIds.includes(ev.id)).slice(0, 5);
+      const imagePayloads: Array<{
+        imageUrl?: string;
+        imageDataUrl?: string;
+        title: string;
+        description: string;
+      }> = [];
+      for (const ev of targetItems) {
+        const m = media.find((item) => item.evidence_id === ev.id && item.media_type === 'photo');
+        if (!m) continue;
+        const urlRes = await apiClient.getSignedMediaUrl(m.storage_bucket, m.storage_path, 300);
+        if (urlRes.ok) {
+          const compressed = await compressImageUrlToDataUrl(urlRes.data.signedUrl, 640);
+          imagePayloads.push({
+            ...(compressed ? { imageDataUrl: compressed } : { imageUrl: urlRes.data.signedUrl }),
+            title: ev.title,
+            description: ev.summary ?? '',
+          });
+        }
+      }
+      if (imagePayloads.length < 2) {
+        setBatchError('Select at least 2 photo records to run batch location analysis.');
+        setBatchLoading(false);
+        return;
+      }
+      const resp = await fetch('/api/vision/groq', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ images: imagePayloads }),
+      });
+      const data = (await resp.json()) as {
+        status?: string;
+        analysis?: VisionAnalysisResult | null;
+        model_used?: string;
+        error?: string;
+      };
+      if (data.status === 'live_llm' && data.analysis) {
+        setBatchResult({
+          ...data.analysis,
+          model_used: data.model_used ?? 'qwen/qwen3.8-27b',
+        });
+      } else {
+        setBatchError(data.error || `Batch analysis failed (${data.status ?? 'error'}).`);
+      }
+    } catch (err) {
+      setBatchError(err instanceof Error ? err.message : 'Batch analysis failed.');
+    } finally {
+      setBatchLoading(false);
+    }
+  };
+
   const handleVerify = async () => {
     if (!apiClient || !selected) return;
     setFeedback(null);
@@ -159,6 +526,13 @@ export function EvidenceInspectionView({
   };
 
   const selectedMedia = selected ? media.find((m) => m.evidence_id === selected.id) : null;
+  const currentVision = selected ? visionCache[selected.id] ?? null : null;
+
+  useEffect(() => {
+    if (signedUrl && selected && selectedMedia?.media_type === 'photo' && !visionCache[selected.id]) {
+      void analyzeImageWithGroq();
+    }
+  }, [signedUrl, selected, selectedMedia?.media_type, visionCache, analyzeImageWithGroq]);
 
   const handleVerifyIntegrity = async () => {
     if (!signedUrl || !selectedMedia?.checksum_sha256) {
@@ -362,12 +736,34 @@ export function EvidenceInspectionView({
             </p>
           </div>
 
-          <select
-            aria-label="Filter evidence by source type"
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value)}
-            className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-3 py-1.5 text-xs font-medium text-[#17243A]"
-          >
+          <div className="flex flex-wrap items-center gap-2">
+            {canUpload && (
+              <label
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#1769E0] bg-[#1769E0] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1458BD] ${
+                  importingZip ? 'pointer-events-none opacity-60' : ''
+                }`}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{importingZip ? 'Importing USB ZIP...' : 'Upload USB Bundle (.zip)'}</span>
+                <input
+                  type="file"
+                  accept=".zip,application/zip"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleUsbZipUpload(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            )}
+
+            <select
+              aria-label="Filter evidence by source type"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              className="rounded-lg border border-[#DFE7F0] bg-[#F5F8FC] px-3 py-1.5 text-xs font-medium text-[#17243A]"
+            >
             <option value="">All Evidence Sources</option>
             <option value="field_photo">Field Photographs</option>
             <option value="field_video">Field Videos</option>
@@ -377,7 +773,14 @@ export function EvidenceInspectionView({
             <option value="external_geospatial">Geospatial Observations</option>
             <option value="ai_analytical_result">AI Analytical Results</option>
           </select>
+          </div>
         </div>
+
+        {actionNotice && (
+          <div className="mb-3 rounded-lg border border-[#BCE8D4] bg-[#EAF7F1] px-3 py-2 text-xs font-medium text-[#159B68]">
+            {actionNotice}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <div className="relative min-w-[220px] flex-1">
@@ -486,45 +889,119 @@ export function EvidenceInspectionView({
             />
           )}
           {!loading && !error && filteredItems.length > 0 && (
-            <div
-              className={
-                viewMode === 'grid'
-                  ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
-                  : 'space-y-2.5'
-              }
-            >
-              {filteredItems.map((ev) => {
-                const Icon = getMediaIcon(ev.source_type);
-                const isSelected = selected?.id === ev.id;
-                return (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onClick={() => setSelected(ev)}
-                    className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left text-xs transition-colors ${
-                      isSelected
-                        ? 'border-[#1769E0] bg-[#EBF3FE]/70'
-                        : 'border-[#DFE7F0] bg-[#F5F8FC]/60 hover:border-[#BFDBFE] hover:bg-[#F5F8FC]'
-                    }`}
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#DFE7F0] bg-white text-[#1769E0]">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[10px] font-semibold text-[#1769E0] uppercase">
-                          {ev.source_type.replace(/_/g, ' ')}
-                        </span>
-                        <StatusBadge status={ev.verification_status} />
+            <div className="space-y-2.5">
+              {batchSelectedIds.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#BFDBFE] bg-[#EBF3FE] px-3 py-2 text-[11px]">
+                  <span className="font-semibold text-[#17243A]">
+                    {batchSelectedIds.length} photo(s) selected for batch location summary
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={batchLoading || batchSelectedIds.length < 2}
+                      onClick={() => void handleAnalyzeBatch()}
+                      className="rounded bg-[#1769E0] px-2.5 py-1 font-semibold text-white hover:bg-[#1256BC] disabled:opacity-50"
+                    >
+                      {batchLoading ? 'Analyzing Batch...' : `Analyze Batch (${batchSelectedIds.length})`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBatchSelectedIds([]);
+                        setBatchResult(null);
+                        setBatchError(null);
+                      }}
+                      className="rounded border border-[#DFE7F0] bg-white px-2 py-1 text-[#64748B] hover:bg-slate-50"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div
+                className={
+                  viewMode === 'grid'
+                    ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
+                    : 'space-y-2.5'
+                }
+              >
+                {filteredItems.map((ev) => {
+                  const Icon = getMediaIcon(ev.source_type);
+                  const isSelected = selected?.id === ev.id;
+                  const isPhoto = media.some(
+                    (m) => m.evidence_id === ev.id && m.media_type === 'photo',
+                  );
+                  const isBatchChecked = batchSelectedIds.includes(ev.id);
+                  const cachedVision = visionCache[ev.id];
+                  return (
+                    <div
+                      key={ev.id}
+                      onClick={() => setSelected(ev)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') setSelected(ev);
+                      }}
+                      className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border p-3 text-left text-xs transition-colors ${
+                        isSelected
+                          ? 'border-[#1769E0] bg-[#EBF3FE]/70'
+                          : 'border-[#DFE7F0] bg-[#F5F8FC]/60 hover:border-[#BFDBFE] hover:bg-[#F5F8FC]'
+                      }`}
+                    >
+                      {isPhoto && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${ev.title} for batch analysis`}
+                          checked={isBatchChecked}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            setBatchSelectedIds((prev) =>
+                              e.target.checked
+                                ? [...prev.filter((id) => id !== ev.id), ev.id].slice(0, 5)
+                                : prev.filter((id) => id !== ev.id),
+                            );
+                          }}
+                          className="mt-1 h-4 w-4 shrink-0 accent-[#1769E0]"
+                        />
+                      )}
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#DFE7F0] bg-white text-[#1769E0]">
+                        <Icon className="h-5 w-5" />
                       </div>
-                      <p className="mt-1 truncate font-semibold text-[#17243A]">{ev.title}</p>
-                      <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
-                        {ev.id.slice(0, 10)} • {new Date(ev.created_at).toLocaleString()}
-                      </p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-[10px] font-semibold text-[#1769E0] uppercase">
+                            {ev.source_type.replace(/_/g, ' ')}
+                          </span>
+                          <StatusBadge status={ev.verification_status} />
+                        </div>
+                        <p className="mt-1 truncate font-semibold text-[#17243A]">{ev.title}</p>
+                        <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#64748B]">
+                          <span className="truncate">
+                            {ev.id.slice(0, 10)} • {new Date(ev.created_at).toLocaleString()}
+                          </span>
+                          {cachedVision && (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                cachedVision.severity === 'none' ||
+                                cachedVision.disaster_type.toLowerCase().includes('no hazard')
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : cachedVision.confidence_pct >= 70
+                                    ? 'bg-red-100 text-red-700'
+                                    : cachedVision.confidence_pct >= 40
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-slate-200 text-slate-700'
+                              }`}
+                            >
+                              {cachedVision.disaster_type} • {cachedVision.confidence_pct}%
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  </button>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -567,13 +1044,226 @@ export function EvidenceInspectionView({
             </div>
           ) : (
             <div className="space-y-4">
+              {/* Batch Multi-Image Location Summary (when 2+ photos analyzed together) */}
+              {(batchResult || batchError) && (
+                <div className="rounded-xl border border-[#BFDBFE] bg-[#EBF3FE]/60 p-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#17243A]">
+                      Batch Multi-Image Location Summary ({batchSelectedIds.length} Photos)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBatchResult(null);
+                        setBatchError(null);
+                      }}
+                      className="text-[11px] text-[#64748B] hover:text-[#17243A]"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                  {batchError && <p className="mt-2 text-[11px] text-[#DC4545]">{batchError}</p>}
+                  {batchResult && (
+                    <div className="mt-2.5 space-y-2.5">
+                      <div>
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-semibold text-[#17243A]">
+                            {batchResult.disaster_type} ({batchResult.severity.toUpperCase()})
+                          </span>
+                          <span className="font-mono font-bold text-[#1769E0]">
+                            {batchResult.confidence_pct}% Confidence
+                          </span>
+                        </div>
+                        <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-white">
+                          <div
+                            className={`h-full rounded-full ${
+                              batchResult.confidence_pct >= 75
+                                ? 'bg-[#DC4545]'
+                                : batchResult.confidence_pct >= 45
+                                  ? 'bg-[#E9A23B]'
+                                  : 'bg-[#1769E0]'
+                            }`}
+                            style={{ width: `${Math.min(100, Math.max(0, batchResult.confidence_pct))}%` }}
+                          />
+                        </div>
+                      </div>
+                      <p className="rounded-lg border border-[#DFE7F0] bg-white p-2.5 text-[12px] text-[#17243A]">
+                        {batchResult.summary}
+                      </p>
+                      {batchResult.actionable_insights?.length > 0 && (
+                        <ul className="list-disc space-y-1 pl-4 text-[11px] text-[#17243A]">
+                          {batchResult.actionable_insights.map((act, i) => (
+                            <li key={i}>{act}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Private Signed Media Preview */}
               {signedUrl && selectedMedia?.media_type === 'photo' && (
-                <img
-                  src={signedUrl}
-                  alt={selected.title}
-                  className="max-h-64 w-full rounded-xl border border-[#DFE7F0] object-cover"
-                />
+                <div className="space-y-3">
+                  <img
+                    src={signedUrl}
+                    alt={selected.title}
+                    className="max-h-64 w-full rounded-xl border border-[#DFE7F0] object-cover"
+                  />
+
+                  <div className="rounded-xl border border-[#DFE7F0] bg-[#F5F8FC] p-3.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#17243A]">
+                        Automatic Disaster Image Analysis &amp; Confidence Meter
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {(currentVision?.model_used || visionModel) && (
+                          <span className="rounded border border-[#DFE7F0] bg-white px-2 py-0.5 font-mono text-[10px] text-[#64748B]">
+                            {currentVision?.model_used || visionModel}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          disabled={visionLoading}
+                          onClick={() => void analyzeImageWithGroq(visionQuestion)}
+                          className="rounded-md bg-[#1769E0] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1256BC] disabled:opacity-50"
+                        >
+                          {visionLoading ? 'Analyzing...' : visionQuestion.trim() ? 'Ask' : 'Re-analyze'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {visionLoading && !currentVision && (
+                      <p className="mt-2.5 text-[11px] text-[#64748B]">
+                        Automatically analyzing photo with Groq Vision...
+                      </p>
+                    )}
+
+                    {visionError && (
+                      <p className="mt-2 text-[11px] text-[#DC4545]">{visionError}</p>
+                    )}
+
+                    {currentVision && (
+                      <div className="mt-3 space-y-3">
+                        {/* Confidence Meter */}
+                        <div className="rounded-lg border border-[#DFE7F0] bg-white p-2.5">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-semibold text-[#17243A]">
+                              Predicted Disaster: {currentVision.disaster_type}
+                              <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-[#64748B]">
+                                {currentVision.severity}
+                              </span>
+                            </span>
+                            <span className="font-mono font-bold text-[#17243A]">
+                              {currentVision.confidence_pct}% Hazard Confidence
+                            </span>
+                          </div>
+                          <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                            <div
+                              className={`h-full rounded-full transition-all ${
+                                currentVision.severity === 'none' ||
+                                currentVision.disaster_type.toLowerCase().includes('no hazard')
+                                  ? 'bg-[#159B68]'
+                                  : currentVision.confidence_pct >= 75
+                                    ? 'bg-[#DC4545]'
+                                    : currentVision.confidence_pct >= 45
+                                      ? 'bg-[#E9A23B]'
+                                      : 'bg-[#1769E0]'
+                              }`}
+                              style={{
+                                width: `${Math.min(100, Math.max(0, currentVision.confidence_pct))}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Scene Summary */}
+                        <div className="rounded-lg border border-[#DFE7F0] bg-white p-2.5">
+                          <p className="text-[10px] font-semibold uppercase text-[#64748B]">
+                            Scene Summary
+                          </p>
+                          <p className="mt-1 text-[12px] leading-relaxed text-[#17243A]">
+                            {currentVision.summary}
+                          </p>
+                        </div>
+
+                        {/* Detected Signals */}
+                        {Array.isArray(currentVision.detected_signals) &&
+                          currentVision.detected_signals.length > 0 && (
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              {currentVision.detected_signals.map((sig, i) => (
+                                <div
+                                  key={i}
+                                  className={`rounded-lg border p-2 text-[11px] ${
+                                    sig.present
+                                      ? 'border-red-200 bg-red-50/70 text-[#17243A]'
+                                      : 'border-[#DFE7F0] bg-white text-[#64748B]'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-1 font-semibold">
+                                    <span>{sig.label}</span>
+                                    <span
+                                      className={`rounded px-1.5 py-0.5 text-[10px] ${
+                                        sig.present
+                                          ? 'bg-red-600 text-white'
+                                          : 'bg-slate-100 text-[#64748B]'
+                                      }`}
+                                    >
+                                      {sig.present ? 'Detected' : 'Not visible'}
+                                    </span>
+                                  </div>
+                                  {sig.detail && (
+                                    <p className="mt-1 text-[10px] opacity-90">{sig.detail}</p>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                        {/* Actionable Insights */}
+                        {Array.isArray(currentVision.actionable_insights) &&
+                          currentVision.actionable_insights.length > 0 && (
+                            <div className="rounded-lg border border-[#DFE7F0] bg-white p-2.5">
+                              <p className="text-[10px] font-semibold uppercase text-[#64748B]">
+                                Actionable Disaster-Management Insights
+                              </p>
+                              <ul className="mt-1 list-disc space-y-1 pl-4 text-[12px] text-[#17243A]">
+                                {currentVision.actionable_insights.map((act, i) => (
+                                  <li key={i}>{act}</li>
+                                ))}
+                              </ul>
+                              {currentVision.disclaimer && (
+                                <p className="mt-2 text-[10px] italic text-[#64748B]">
+                                  {currentVision.disclaimer}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                      </div>
+                    )}
+
+                    {/* Follow-up Question */}
+                    <div className="mt-2.5 flex gap-1.5">
+                      <input
+                        type="text"
+                        value={visionQuestion}
+                        onChange={(e) => setVisionQuestion(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !visionLoading && visionQuestion.trim()) {
+                            void analyzeImageWithGroq(visionQuestion);
+                          }
+                        }}
+                        placeholder="Ask a follow-up question about this image..."
+                        className="flex-1 rounded-md border border-[#DFE7F0] bg-white px-2.5 py-1 text-xs text-[#17243A] placeholder:text-[#94A3B8]"
+                      />
+                    </div>
+                    {visionAnswer && (
+                      <div className="mt-2 whitespace-pre-wrap rounded-lg border border-[#DFE7F0] bg-white p-2.5 text-[12px] leading-relaxed text-[#17243A]">
+                        {visionAnswer}
+                      </div>
+                    )}
+                  </div>
+                </div>
               )}
               {signedUrl && selectedMedia?.media_type === 'video' && (
                 <video

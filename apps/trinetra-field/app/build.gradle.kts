@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   id("com.android.application")
   id("org.jetbrains.kotlin.android")
@@ -6,6 +8,13 @@ plugins {
   id("com.google.dagger.hilt.android") version "2.48" apply true
   id("org.jetbrains.kotlin.kapt")
 }
+
+val rootEnv = Properties().apply {
+  val f = rootProject.file("../../.env.local")
+  if (f.exists()) f.inputStream().use { load(it) }
+}
+val supabaseUrl = (rootEnv.getProperty("VITE_SUPABASE_URL") ?: "").trim().removeSurrounding("\"")
+val supabaseAnonKey = (rootEnv.getProperty("VITE_SUPABASE_ANON_KEY") ?: "").trim().removeSurrounding("\"")
 
 android {
   namespace = "in.gov.ap.trinetra.field"
@@ -17,6 +26,25 @@ android {
     targetSdk = 35
     versionCode = 1
     versionName = "1.0.0"
+
+    buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+    buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+  }
+
+  flavorDimensions += "role"
+  productFlavors {
+    create("gateway") {
+      dimension = "role"
+      applicationIdSuffix = ".gateway"
+      resValue("string", "app_name", "TRINETRA Gateway")
+      buildConfigField("boolean", "IS_GATEWAY_BUILD", "true")
+    }
+    create("police") {
+      dimension = "role"
+      applicationIdSuffix = ".police"
+      resValue("string", "app_name", "TRINETRA Police")
+      buildConfigField("boolean", "IS_GATEWAY_BUILD", "false")
+    }
   }
 
   buildTypes {
@@ -34,6 +62,7 @@ android {
   }
   buildFeatures {
     compose = true
+    buildConfig = true
   }
 }
 

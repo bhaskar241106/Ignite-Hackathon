@@ -4,6 +4,7 @@ import type {
   DisasterEventRecord,
   GeoJsonFeatureCollection,
   IncidentSummaryRecord,
+  OperationalZoneRecord,
   OverviewSituationCounts,
   TrinetraApiClient,
 } from '@trinetra/api-client';
@@ -53,6 +54,8 @@ export interface DashboardOverviewProps {
     totalZones: number;
   } | null;
   onOpenFusionSpace?: () => void;
+  operationalZones?: OperationalZoneRecord[] | undefined;
+  onSelectOperationalZone?: ((zoneId: string) => void) | undefined;
 }
 
 export function DashboardOverview({
@@ -86,6 +89,8 @@ export function DashboardOverview({
   onSelectIncident,
   fusionSummary = null,
   onOpenFusionSpace,
+  operationalZones = [],
+  onSelectOperationalZone,
 }: DashboardOverviewProps) {
   const selectedDistrictName = districts.find((d) => d.id === selectedDistrictId)?.name ?? null;
 
@@ -134,6 +139,8 @@ export function DashboardOverview({
             resetSignal={resetSignal}
             cursorCoords={cursorCoords}
             selectedDistrictName={selectedDistrictName}
+            operationalZones={operationalZones}
+            onOperationalZoneSelect={onSelectOperationalZone}
             onCoordinateHover={onCoordinateHover}
             onToggleLayer={onToggleLayer}
             onResetOverview={onResetOverview}
@@ -194,6 +201,7 @@ export function DashboardOverview({
             districts={districts}
             initialIncidentId={initialIncidentId}
             onOpenEvidence={onOpenEvidence}
+            onIncidentUpdated={onRetry}
           />
           <DisasterEventsView
             apiClient={apiClient}

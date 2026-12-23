@@ -37,6 +37,7 @@ export interface IncidentManagementViewProps {
   initialIncidentId?: string | null | undefined;
   initialEventId?: string | null | undefined;
   onOpenEvidence?: (evidenceId: string) => void;
+  onIncidentUpdated?: () => void;
 }
 
 export function IncidentManagementView({
@@ -46,6 +47,7 @@ export function IncidentManagementView({
   initialIncidentId,
   initialEventId,
   onOpenEvidence,
+  onIncidentUpdated,
 }: IncidentManagementViewProps) {
   const [categories, setCategories] = useState<IncidentCategoryRecord[]>([]);
   const [items, setItems] = useState<IncidentDetailRecord[]>([]);
@@ -167,22 +169,31 @@ export function IncidentManagementView({
     }
   }, [selectedId, loadDetail]);
 
-  const handleWorkflowSubmit = async () => {
+  const handleWorkflowSubmit = async (overrideStatus?: IncidentStatus, overrideNotes?: string) => {
     if (!apiClient || !detail) return;
+    const targetStatus = overrideStatus ?? nextStatus;
+    const targetNotes = overrideNotes ?? workflowNotes;
     setWorkflowSaving(true);
     setWorkflowFeedback(null);
     const res = await apiClient.updateIncidentWorkflow({
       incidentId: detail.incident.id,
       previousStatus: detail.incident.current_status as IncidentStatus,
-      newStatus: nextStatus,
+      newStatus: targetStatus,
       verificationStatus: nextVerification,
-      notes: workflowNotes,
+      notes: targetNotes,
       changedBy: user.userId,
     });
     if (res.ok) {
-      setWorkflowFeedback({ ok: true, msg: 'Incident status updated and recorded in audit history.' });
+      setWorkflowFeedback({
+        ok: true,
+        msg:
+          targetStatus === 'resolved'
+            ? 'Incident marked as Solved and removed from active map.'
+            : 'Incident status updated and recorded in audit history.',
+      });
       setWorkflowNotes('');
       await Promise.all([loadDetail(detail.incident.id), loadIncidents()]);
+      onIncidentUpdated?.();
     } else {
       setWorkflowFeedback({ ok: false, msg: res.error.message });
     }
@@ -455,6 +466,22 @@ export function IncidentManagementView({
                 <h4 className="font-semibold text-slate-700">Status & Verification Workflow</h4>
                 {canUpdateWorkflow ? (
                   <>
+                    {detail.incident.current_status !== 'resolved' &&
+                      detail.incident.current_status !== 'closed' && (
+                        <button
+                          type="button"
+                          disabled={workflowSaving}
+                          onClick={() =>
+                            void handleWorkflowSubmit(
+                              'resolved',
+                              workflowNotes.trim() || 'Marked as Solved — removed from active map',
+                            )
+                          }
+                          className="w-full rounded bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                        >
+                          {workflowSaving ? 'Updating...' : 'Mark as Solved (Remove from Map)'}
+                        </button>
+                      )}
                     <div className="grid grid-cols-2 gap-2">
                       <select
                         aria-label="New incident status"
@@ -464,7 +491,7 @@ export function IncidentManagementView({
                       >
                         {ALLOWED_STATUSES.map((s) => (
                           <option key={s} value={s}>
-                            {s.replace(/_/g, ' ')}
+                            {s === 'resolved' ? 'resolved (Solved)' : s.replace(/_/g, ' ')}
                           </option>
                         ))}
                       </select>

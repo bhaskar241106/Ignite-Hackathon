@@ -2,8 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { GeoJsonFeatureCollection } from '@trinetra/api-client';
+import type { GeoJsonFeatureCollection, OperationalZoneRecord } from '@trinetra/api-client';
 import { AP_OVERVIEW_VIEWPORT, type GisLayerDefinition } from '../gis/layerRegistry';
+import { MapDrawingOverlay, type GeoPolygonResult } from './geo/MapDrawingOverlay';
+
+const OP_ZONE_SEVERITY_COLORS: Record<string, string> = {
+  critical: '#DC2626',
+  high: '#EA580C',
+  moderate: '#EAB308',
+  low: '#16A34A',
+};
 
 export interface TrinetraMapProps {
   layers: GisLayerDefinition[];
@@ -18,6 +26,23 @@ export interface TrinetraMapProps {
   /** When true, clicking an incident/evidence marker will fly the map to that location */
   flyToOnMarkerClick?: boolean;
   selectedDistrictName?: string | null | undefined;
+  /** Optional [west, south, east, north] bounds to fit and outline across synchronized maps */
+  focusBounds?: [number, number, number, number] | null | undefined;
+  /** Enable click-and-drag rectangular AOI crop selection on this map */
+  cropMode?: boolean;
+  onCropBoundsSelect?: ((bounds: [number, number, number, number]) => void) | undefined;
+  /** Operational Alert Zones overlay */
+  operationalZones?: OperationalZoneRecord[] | undefined;
+  showOperationalZones?: boolean;
+  onOperationalZoneSelect?: ((zoneId: string) => void) | undefined;
+  /** Interactive Rectangle / Polygon Drawing Mode */
+  drawingActive?: boolean;
+  drawingInitialVertices?: Array<[number, number]> | null | undefined;
+  drawingInitialType?: 'rectangle' | 'polygon';
+  onDrawingConfirm?: ((result: GeoPolygonResult) => void) | undefined;
+  onDrawingCancel?: (() => void) | undefined;
+  /** Pending confirmed draft polygon rendered as a dotted/dashed preview until published */
+  draftBoundary?: { type: 'Polygon'; coordinates: number[][][] } | null | undefined;
 }
 
 type HeroBasemapKind = 'carto' | 'osm' | 'street' | 'satellite' | 'topo';
@@ -188,6 +213,18 @@ export function TrinetraMap({
   onEvidenceMarkerSelect,
   flyToOnMarkerClick = false,
   selectedDistrictName = null,
+  focusBounds = null,
+  cropMode = false,
+  onCropBoundsSelect,
+  operationalZones = [],
+  showOperationalZones = true,
+  onOperationalZoneSelect,
+  drawingActive = false,
+  drawingInitialVertices = null,
+  drawingInitialType = 'rectangle',
+  onDrawingConfirm,
+  onDrawingCancel,
+  draftBoundary = null,
 }: TrinetraMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const leafletContainerRef = useRef<HTMLDivElement | null>(null);
@@ -197,6 +234,12 @@ export function TrinetraMap({
   const leafletBaseRef = useRef<L.TileLayer | null>(null);
   const leafletGeoRef = useRef<L.LayerGroup | null>(null);
   const leafletMarkerRef = useRef<L.LayerGroup | null>(null);
+  const leafletZoneRef = useRef<L.LayerGroup | null>(null);
+  const leafletDraftLayerRef = useRef<L.GeoJSON | null>(null);
+  const leafletCropLayerRef = useRef<L.Rectangle | null>(null);
+  const [mapTick, setMapTick] = useState(0);
+  const [cropDragStart, setCropDragStart] = useState<{ x: number; y: number } | null>(null);
+  const [cropDragCurrent, setCropDragCurrent] = useState<{ x: number; y: number } | null>(null);
 
   const [renderEngine, setRenderEngine] = useState<'maplibre' | 'leaflet'>(() =>
     hasWebGLSupport() ? 'maplibre' : 'leaflet',
@@ -214,6 +257,7 @@ export function TrinetraMap({
     onFeatureSelect,
     onIncidentMarkerSelect,
     onEvidenceMarkerSelect,
+    onOperationalZoneSelect,
     flyToOnMarkerClick,
   });
   callbacksRef.current = {
@@ -221,6 +265,7 @@ export function TrinetraMap({
     onFeatureSelect,
     onIncidentMarkerSelect,
     onEvidenceMarkerSelect,
+    onOperationalZoneSelect,
     flyToOnMarkerClick,
   };
 
@@ -274,6 +319,8 @@ export function TrinetraMap({
         };
 
         map.on('load', markReady);
+        map.on('move', () => setMapTick((t) => t + 1));
+        map.on('zoom', () => setMapTick((t) => t + 1));
         map.on('styledata', () => {
           if (map.isStyleLoaded()) {
             markReady();
@@ -345,6 +392,204 @@ export function TrinetraMap({
       );
     }
   }, [resetSignal, renderEngine]);
+
+  // Sync Operational Alert Zones overlay in MapLibre
+  useEffect(() => {
+    if (renderEngine !== 'maplibre' || !mapRef.current || status !== 'ready') return;
+    const map = mapRef.current;
+    const srcId = 'src-operational-zones';
+    const fillId = 'lyr-operational-zones-fill';
+    const lineId = 'lyr-operational-zones-line';
+
+    const features = showOperationalZones
+      ? operationalZones
+          .filter((z) => z.geometry?.geometry_geojson && z.status !== 'resolved' && z.status !== 'archived')
+          .map((z) => ({
+            type: 'Feature' as const,
+            id: z.id,
+            geometry: z.geometry!.geometry_geojson as unknown as Record<string, unknown>,
+            properties: {
+              id: z.id,
+              zone_code: z.zone_code,
+              title: z.title,
+              severity: z.severity,
+              status: z.status,
+              color: OP_ZONE_SEVERITY_COLORS[z.severity] ?? '#DC2626',
+            },
+          }))
+      : [];
+
+    const fc = { type: 'FeatureCollection' as const, features } as unknown as Parameters<
+      maplibregl.GeoJSONSource['setData']
+    >[0];
+    const existing = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined;
+    if (existing) {
+      existing.setData(fc);
+    } else {
+      map.addSource(srcId, { type: 'geojson', data: fc });
+      map.addLayer({
+        id: fillId,
+        type: 'fill',
+        source: srcId,
+        paint: {
+          'fill-color': ['coalesce', ['get', 'color'], '#DC2626'],
+          'fill-opacity': 0.24,
+        },
+      });
+      map.addLayer({
+        id: lineId,
+        type: 'line',
+        source: srcId,
+        paint: {
+          'line-color': ['coalesce', ['get', 'color'], '#DC2626'],
+          'line-width': 2.5,
+        },
+      });
+      map.on('click', fillId, (e) => {
+        e.originalEvent?.stopPropagation();
+        const zid = e.features?.[0]?.properties?.id;
+        if (typeof zid === 'string') {
+          callbacksRef.current.onOperationalZoneSelect?.(zid);
+        }
+      });
+    }
+  }, [operationalZones, showOperationalZones, renderEngine, status, styleEpoch]);
+
+  // Sync confirmed pending draft boundary as a dotted/dashed neutral preview
+  useEffect(() => {
+    if (renderEngine === 'maplibre' && mapRef.current && status === 'ready') {
+      const map = mapRef.current;
+      const srcId = 'src-op-draft-boundary';
+      const fillId = 'lyr-op-draft-fill';
+      const lineId = 'lyr-op-draft-line';
+      if (!draftBoundary) {
+        if (map.getLayer(lineId)) map.removeLayer(lineId);
+        if (map.getLayer(fillId)) map.removeLayer(fillId);
+        if (map.getSource(srcId)) map.removeSource(srcId);
+        return;
+      }
+      const fc = {
+        type: 'FeatureCollection' as const,
+        features: [{ type: 'Feature' as const, geometry: draftBoundary, properties: {} }],
+      } as unknown as Parameters<maplibregl.GeoJSONSource['setData']>[0];
+      const existing = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined;
+      if (existing) {
+        existing.setData(fc);
+      } else {
+        map.addSource(srcId, { type: 'geojson', data: fc });
+        map.addLayer({
+          id: fillId,
+          type: 'fill',
+          source: srcId,
+          paint: { 'fill-color': '#334155', 'fill-opacity': 0.14 },
+        });
+        map.addLayer({
+          id: lineId,
+          type: 'line',
+          source: srcId,
+          paint: {
+            'line-color': '#1E293B',
+            'line-width': 2.5,
+            'line-dasharray': [2, 2],
+          },
+        });
+      }
+    } else if (renderEngine === 'leaflet' && leafletMapRef.current) {
+      const map = leafletMapRef.current;
+      if (leafletDraftLayerRef.current) {
+        leafletDraftLayerRef.current.remove();
+        leafletDraftLayerRef.current = null;
+      }
+      if (!draftBoundary) return;
+      leafletDraftLayerRef.current = L.geoJSON(
+        draftBoundary as unknown as Parameters<typeof L.geoJSON>[0],
+        {
+          style: {
+            color: '#1E293B',
+            weight: 2.5,
+            dashArray: '6 5',
+            fillColor: '#334155',
+            fillOpacity: 0.14,
+          },
+        },
+      ).addTo(map);
+    }
+  }, [draftBoundary, renderEngine, status, styleEpoch]);
+
+  // Fit and outline synchronized crop bounds when provided
+  useEffect(() => {
+    if (renderEngine === 'maplibre' && mapRef.current && status === 'ready') {
+      const map = mapRef.current;
+      const srcId = 'src-sync-crop-aoi';
+      const fillId = 'lyr-sync-crop-fill';
+      const lineId = 'lyr-sync-crop-line';
+      if (!focusBounds) {
+        if (map.getLayer(lineId)) map.removeLayer(lineId);
+        if (map.getLayer(fillId)) map.removeLayer(fillId);
+        if (map.getSource(srcId)) map.removeSource(srcId);
+        return;
+      }
+      const [w, s, e, n] = focusBounds;
+      const poly = {
+        type: 'FeatureCollection' as const,
+        features: [
+          {
+            type: 'Feature' as const,
+            geometry: {
+              type: 'Polygon' as const,
+              coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]],
+            },
+            properties: {},
+          },
+        ],
+      };
+      const existing = map.getSource(srcId) as maplibregl.GeoJSONSource | undefined;
+      if (existing) {
+        existing.setData(poly);
+      } else {
+        map.addSource(srcId, { type: 'geojson', data: poly });
+        map.addLayer({
+          id: fillId,
+          type: 'fill',
+          source: srcId,
+          paint: { 'fill-color': '#1769E0', 'fill-opacity': 0.12 },
+        });
+        map.addLayer({
+          id: lineId,
+          type: 'line',
+          source: srcId,
+          paint: { 'line-color': '#1769E0', 'line-width': 2.5, 'line-dasharray': [3, 2] },
+        });
+      }
+      map.fitBounds(
+        [
+          [w, s],
+          [e, n],
+        ],
+        { padding: 24, duration: 450 },
+      );
+    } else if (renderEngine === 'leaflet' && leafletMapRef.current) {
+      const map = leafletMapRef.current;
+      if (leafletCropLayerRef.current) {
+        leafletCropLayerRef.current.remove();
+        leafletCropLayerRef.current = null;
+      }
+      if (!focusBounds) return;
+      const [w, s, e, n] = focusBounds;
+      const bounds: L.LatLngBoundsExpression = [
+        [s, w],
+        [n, e],
+      ];
+      leafletCropLayerRef.current = L.rectangle(bounds, {
+        color: '#1769E0',
+        weight: 2.5,
+        dashArray: '6 4',
+        fillColor: '#1769E0',
+        fillOpacity: 0.12,
+      }).addTo(map);
+      map.fitBounds(bounds, { padding: [24, 24] });
+    }
+  }, [focusBounds, renderEngine, status]);
 
   const syncBoundariesAndLayers = useCallback(() => {
     const map = mapRef.current;
@@ -459,7 +704,10 @@ export function TrinetraMap({
           source: sourceId,
           paint: {
             'circle-radius': 6,
-            'circle-color': color,
+            'circle-color':
+              kind === 'incident'
+                ? ['case', ['==', ['get', 'isClosed'], true], '#16A34A', '#DC2626']
+                : color,
             'circle-stroke-width': 1.5,
             'circle-stroke-color': '#111111',
           },
@@ -613,6 +861,9 @@ export function TrinetraMap({
     leafletBaseRef.current = L.tileLayer(tileCfg.url, { maxZoom: 19 }).addTo(map);
     leafletGeoRef.current = L.layerGroup().addTo(map);
     leafletMarkerRef.current = L.layerGroup().addTo(map);
+    leafletZoneRef.current = L.layerGroup().addTo(map);
+    map.on('move', () => setMapTick((t) => t + 1));
+    map.on('zoom', () => setMapTick((t) => t + 1));
 
     map.on('mousemove', (e: L.LeafletMouseEvent) => {
       callbacksRef.current.onCoordinateHover?.({
@@ -634,6 +885,7 @@ export function TrinetraMap({
       leafletBaseRef.current = null;
       leafletGeoRef.current = null;
       leafletMarkerRef.current = null;
+      leafletZoneRef.current = null;
     };
   }, [renderEngine]);
 
@@ -731,10 +983,12 @@ export function TrinetraMap({
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
         const id = String((f.properties as Record<string, unknown> | undefined)?.id ?? '');
         const title = String((f.properties as Record<string, unknown> | undefined)?.title ?? '');
+        const isClosed = Boolean((f.properties as Record<string, unknown> | undefined)?.isClosed);
+        const markerColor = kind === 'incident' ? (isClosed ? '#16A34A' : '#DC2626') : color;
 
         const cm = L.circleMarker([lat, lng], {
           radius: 6,
-          fillColor: color,
+          fillColor: markerColor,
           color: '#111111',
           weight: 1.5,
           opacity: 1,
@@ -756,7 +1010,36 @@ export function TrinetraMap({
 
     addPointMarkers(incidentMarkers, '#FA500F', 'incident');
     addPointMarkers(evidenceMarkers, '#FFD02F', 'evidence');
-  }, [renderEngine, layers, boundaryData, incidentMarkers, evidenceMarkers, selectedDistrictName]);
+
+    // Sync Operational Alert Zones overlay in Leaflet
+    const zoneGroup = leafletZoneRef.current;
+    if (zoneGroup) {
+      zoneGroup.clearLayers();
+      if (showOperationalZones) {
+        for (const z of operationalZones) {
+          if (!z.geometry?.geometry_geojson || z.status === 'resolved' || z.status === 'archived') continue;
+          const color = OP_ZONE_SEVERITY_COLORS[z.severity] ?? '#DC2626';
+          const layer = L.geoJSON(
+            z.geometry.geometry_geojson as unknown as Parameters<typeof L.geoJSON>[0],
+            {
+              style: {
+                color,
+                weight: 2.5,
+                fillColor: color,
+                fillOpacity: 0.24,
+              },
+            },
+          );
+          layer.bindTooltip(`${z.zone_code}: ${z.title} (${z.severity.toUpperCase()})`);
+          layer.on('click', (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            callbacksRef.current.onOperationalZoneSelect?.(z.id);
+          });
+          layer.addTo(zoneGroup);
+        }
+      }
+    }
+  }, [renderEngine, layers, boundaryData, incidentMarkers, evidenceMarkers, selectedDistrictName, operationalZones, showOperationalZones]);
 
   return (
     <div className="relative h-full w-full bg-white">
@@ -785,27 +1068,290 @@ export function TrinetraMap({
             {label}
           </button>
         ))}
-      </div>
+        <MapDrawingOverlay
+        active={drawingActive}
+        mapTick={mapTick}
+        initialVertices={drawingInitialVertices}
+        initialType={drawingInitialType}
+        project={(lonLat) => {
+          if (mapRef.current) {
+            const pt = mapRef.current.project(lonLat);
+            return { x: pt.x, y: pt.y };
+          }
+          if (leafletMapRef.current) {
+            const pt = leafletMapRef.current.latLngToContainerPoint([lonLat[1], lonLat[0]]);
+            return { x: pt.x, y: pt.y };
+          }
+          return null;
+        }}
+        unproject={(pt) => {
+          if (mapRef.current) {
+            const ll = mapRef.current.unproject([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          if (leafletMapRef.current) {
+            const ll = leafletMapRef.current.containerPointToLatLng([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          return null;
+        }}
+        onConfirm={(res) => onDrawingConfirm?.(res)}
+        onCancel={() => onDrawingCancel?.()}
+      />
+    </div>
 
       {renderEngine === 'leaflet' && (
         <div className="pointer-events-none absolute top-2.5 right-2.5 z-[450] rounded border border-[#111111]/40 bg-[#FFE47A]/95 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#111111]">
           2D Raster Mode (WebGL Disabled)
-        </div>
+          <MapDrawingOverlay
+        active={drawingActive}
+        mapTick={mapTick}
+        initialVertices={drawingInitialVertices}
+        initialType={drawingInitialType}
+        project={(lonLat) => {
+          if (mapRef.current) {
+            const pt = mapRef.current.project(lonLat);
+            return { x: pt.x, y: pt.y };
+          }
+          if (leafletMapRef.current) {
+            const pt = leafletMapRef.current.latLngToContainerPoint([lonLat[1], lonLat[0]]);
+            return { x: pt.x, y: pt.y };
+          }
+          return null;
+        }}
+        unproject={(pt) => {
+          if (mapRef.current) {
+            const ll = mapRef.current.unproject([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          if (leafletMapRef.current) {
+            const ll = leafletMapRef.current.containerPointToLatLng([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          return null;
+        }}
+        onConfirm={(res) => onDrawingConfirm?.(res)}
+        onCancel={() => onDrawingCancel?.()}
+      />
+    </div>
       )}
 
       {renderEngine === 'maplibre' && status === 'loading' && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#FAF5EB]">
           <div className="rounded-md border border-[#111111] bg-white px-4 py-2 font-mono text-xs text-[#111111] shadow-[2px_2px_0_#111111]">
             Initializing Andhra Pradesh MapLibre canvas...
-          </div>
-        </div>
+            <MapDrawingOverlay
+        active={drawingActive}
+        mapTick={mapTick}
+        initialVertices={drawingInitialVertices}
+        initialType={drawingInitialType}
+        project={(lonLat) => {
+          if (mapRef.current) {
+            const pt = mapRef.current.project(lonLat);
+            return { x: pt.x, y: pt.y };
+          }
+          if (leafletMapRef.current) {
+            const pt = leafletMapRef.current.latLngToContainerPoint([lonLat[1], lonLat[0]]);
+            return { x: pt.x, y: pt.y };
+          }
+          return null;
+        }}
+        unproject={(pt) => {
+          if (mapRef.current) {
+            const ll = mapRef.current.unproject([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          if (leafletMapRef.current) {
+            const ll = leafletMapRef.current.containerPointToLatLng([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          return null;
+        }}
+        onConfirm={(res) => onDrawingConfirm?.(res)}
+        onCancel={() => onDrawingCancel?.()}
+      />
+    </div>
+          <MapDrawingOverlay
+        active={drawingActive}
+        mapTick={mapTick}
+        initialVertices={drawingInitialVertices}
+        initialType={drawingInitialType}
+        project={(lonLat) => {
+          if (mapRef.current) {
+            const pt = mapRef.current.project(lonLat);
+            return { x: pt.x, y: pt.y };
+          }
+          if (leafletMapRef.current) {
+            const pt = leafletMapRef.current.latLngToContainerPoint([lonLat[1], lonLat[0]]);
+            return { x: pt.x, y: pt.y };
+          }
+          return null;
+        }}
+        unproject={(pt) => {
+          if (mapRef.current) {
+            const ll = mapRef.current.unproject([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          if (leafletMapRef.current) {
+            const ll = leafletMapRef.current.containerPointToLatLng([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          return null;
+        }}
+        onConfirm={(res) => onDrawingConfirm?.(res)}
+        onCancel={() => onDrawingCancel?.()}
+      />
+    </div>
       )}
 
       {renderEngine === 'maplibre' && status === 'error' && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 rounded-md border border-[#FA500F] bg-[#FFF2EE] px-4 py-2 font-mono text-xs text-[#8F150B] shadow-[2px_2px_0_#111111]">
           Map style warning: {errorMessage ?? 'Basemap unavailable in offline mode'}
-        </div>
+          <MapDrawingOverlay
+        active={drawingActive}
+        mapTick={mapTick}
+        initialVertices={drawingInitialVertices}
+        initialType={drawingInitialType}
+        project={(lonLat) => {
+          if (mapRef.current) {
+            const pt = mapRef.current.project(lonLat);
+            return { x: pt.x, y: pt.y };
+          }
+          if (leafletMapRef.current) {
+            const pt = leafletMapRef.current.latLngToContainerPoint([lonLat[1], lonLat[0]]);
+            return { x: pt.x, y: pt.y };
+          }
+          return null;
+        }}
+        unproject={(pt) => {
+          if (mapRef.current) {
+            const ll = mapRef.current.unproject([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          if (leafletMapRef.current) {
+            const ll = leafletMapRef.current.containerPointToLatLng([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          return null;
+        }}
+        onConfirm={(res) => onDrawingConfirm?.(res)}
+        onCancel={() => onDrawingCancel?.()}
+      />
+    </div>
       )}
+
+      {cropMode && (
+        <div
+          role="presentation"
+          className="absolute inset-0 z-[460] cursor-crosshair bg-[#1769E0]/5"
+          onMouseDown={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            setCropDragStart(pt);
+            setCropDragCurrent(pt);
+          }}
+          onMouseMove={(e) => {
+            if (!cropDragStart) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            setCropDragCurrent({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+          }}
+          onMouseUp={(e) => {
+            if (!cropDragStart) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const end = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            const minX = Math.min(cropDragStart.x, end.x);
+            const maxX = Math.max(cropDragStart.x, end.x);
+            const minY = Math.min(cropDragStart.y, end.y);
+            const maxY = Math.max(cropDragStart.y, end.y);
+            setCropDragStart(null);
+            setCropDragCurrent(null);
+
+            if (maxX - minX < 12 || maxY - minY < 12) return;
+
+            if (renderEngine === 'maplibre' && mapRef.current) {
+              const sw = mapRef.current.unproject([minX, maxY]);
+              const ne = mapRef.current.unproject([maxX, minY]);
+              onCropBoundsSelect?.([sw.lng, sw.lat, ne.lng, ne.lat]);
+            } else if (renderEngine === 'leaflet' && leafletMapRef.current) {
+              const sw = leafletMapRef.current.containerPointToLatLng([minX, maxY]);
+              const ne = leafletMapRef.current.containerPointToLatLng([maxX, minY]);
+              onCropBoundsSelect?.([sw.lng, sw.lat, ne.lng, ne.lat]);
+            }
+          }}
+        >
+          {cropDragStart && cropDragCurrent && (
+            <div
+              className="pointer-events-none absolute border-2 border-dashed border-[#1769E0] bg-[#1769E0]/15"
+              style={{
+                left: Math.min(cropDragStart.x, cropDragCurrent.x),
+                top: Math.min(cropDragStart.y, cropDragCurrent.y),
+                width: Math.abs(cropDragCurrent.x - cropDragStart.x),
+                height: Math.abs(cropDragCurrent.y - cropDragStart.y),
+              }}
+            />
+          )}
+          <MapDrawingOverlay
+        active={drawingActive}
+        mapTick={mapTick}
+        initialVertices={drawingInitialVertices}
+        initialType={drawingInitialType}
+        project={(lonLat) => {
+          if (mapRef.current) {
+            const pt = mapRef.current.project(lonLat);
+            return { x: pt.x, y: pt.y };
+          }
+          if (leafletMapRef.current) {
+            const pt = leafletMapRef.current.latLngToContainerPoint([lonLat[1], lonLat[0]]);
+            return { x: pt.x, y: pt.y };
+          }
+          return null;
+        }}
+        unproject={(pt) => {
+          if (mapRef.current) {
+            const ll = mapRef.current.unproject([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          if (leafletMapRef.current) {
+            const ll = leafletMapRef.current.containerPointToLatLng([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          return null;
+        }}
+        onConfirm={(res) => onDrawingConfirm?.(res)}
+        onCancel={() => onDrawingCancel?.()}
+      />
+    </div>
+      )}
+      <MapDrawingOverlay
+        active={drawingActive}
+        mapTick={mapTick}
+        initialVertices={drawingInitialVertices}
+        initialType={drawingInitialType}
+        project={(lonLat) => {
+          if (mapRef.current) {
+            const pt = mapRef.current.project(lonLat);
+            return { x: pt.x, y: pt.y };
+          }
+          if (leafletMapRef.current) {
+            const pt = leafletMapRef.current.latLngToContainerPoint([lonLat[1], lonLat[0]]);
+            return { x: pt.x, y: pt.y };
+          }
+          return null;
+        }}
+        unproject={(pt) => {
+          if (mapRef.current) {
+            const ll = mapRef.current.unproject([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          if (leafletMapRef.current) {
+            const ll = leafletMapRef.current.containerPointToLatLng([pt.x, pt.y]);
+            return [ll.lng, ll.lat];
+          }
+          return null;
+        }}
+        onConfirm={(res) => onDrawingConfirm?.(res)}
+        onCancel={() => onDrawingCancel?.()}
+      />
     </div>
   );
 }

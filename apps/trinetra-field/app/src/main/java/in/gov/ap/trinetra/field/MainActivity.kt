@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import `in`.gov.ap.trinetra.field.audio.WalkieTalkieRecorder
+import `in`.gov.ap.trinetra.field.cloud.SupabaseUploader
 import `in`.gov.ap.trinetra.field.data.IncidentStore
 import `in`.gov.ap.trinetra.field.mesh.MeshEngine
 import `in`.gov.ap.trinetra.field.ui.ExportsScreen
@@ -45,6 +46,7 @@ import kotlinx.serialization.json.Json
 
 class MainActivity : ComponentActivity() {
   private lateinit var store: IncidentStore
+  private lateinit var uploader: SupabaseUploader
   private lateinit var meshEngine: MeshEngine
   private lateinit var recorder: WalkieTalkieRecorder
   private val json = Json { prettyPrint = true }
@@ -59,6 +61,7 @@ class MainActivity : ComponentActivity() {
       ),
     )
     store = IncidentStore(this)
+    uploader = SupabaseUploader(this)
     meshEngine = MeshEngine(this, store.meshMediaDir)
     recorder = WalkieTalkieRecorder(this)
     meshEngine.start()
@@ -75,8 +78,8 @@ class MainActivity : ComponentActivity() {
           containerColor = Ux4gColors.Background,
           topBar = {
             Ux4gHeader(
-              title = "TRINETRA FIELD",
-              subtitle = "AP Police Field Intelligence",
+              title = if (BuildConfig.IS_GATEWAY_BUILD) "TRINETRA GATEWAY" else "TRINETRA POLICE",
+              subtitle = if (BuildConfig.IS_GATEWAY_BUILD) "SMS Scraper (9704915150) & Field" else "AP Police Field Intelligence",
               statusText = if (meshRunning && localIp != null) "Mesh Ready" else "Offline Mode",
               statusOnline = meshRunning && localIp != null,
             )
@@ -149,6 +152,7 @@ class MainActivity : ComponentActivity() {
             when (selectedTab) {
               0 -> FieldCaptureScreen(
                 store = store,
+                uploader = uploader,
                 officerName = officerName,
                 onOfficerNameChange = {
                   officerName = it
@@ -160,6 +164,8 @@ class MainActivity : ComponentActivity() {
               )
               1 -> ExportsScreen(
                 incidents = incidents,
+                uploader = uploader,
+                onRefresh = { incidents = store.loadIncidents() },
                 onMarkExported = { ids ->
                   incidents = store.markAllExported(ids)
                 },

@@ -565,6 +565,85 @@ export function createTrinetraSupabaseClient(
   });
 }
 
+export type OperationalZoneSeverity = 'critical' | 'high' | 'moderate' | 'low';
+export type OperationalZoneStatus = 'draft' | 'active' | 'under_review' | 'resolved' | 'archived';
+
+export interface OperationalZoneGeometry {
+  id: string;
+  geometry_type: 'rectangle' | 'polygon';
+  geometry_geojson: {
+    type: 'Polygon';
+    coordinates: number[][][];
+  };
+  coordinate_reference_system: string;
+  area_sq_km: number;
+  version: number;
+  updated_at: string;
+}
+
+export interface OperationalZoneRecord {
+  id: string;
+  zone_code: string;
+  title: string;
+  category: string;
+  severity: OperationalZoneSeverity;
+  status: OperationalZoneStatus;
+  description: string;
+  operational_instructions: string;
+  intelligence_references: string[];
+  assigned_officer: string;
+  assigned_unit: string;
+  responsible_ps?: string;
+  district_police?: string;
+  specific_officer?: string;
+  recipient_groups: string[];
+  location_summary: string;
+  created_by: string;
+  created_by_email: string;
+  published_at: string | null;
+  resolved_at: string | null;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+  notification_count: number;
+  geometry: OperationalZoneGeometry | null;
+}
+
+export interface OperationalZoneNotificationRecord {
+  id: string;
+  recipient_group: string;
+  recipient_identifier: string;
+  notification_type: string;
+  message: string;
+  simulation_status: 'created' | 'pending' | 'simulated_delivered' | 'simulated_failed';
+  payload_snapshot: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface OperationalZoneAuditRecord {
+  id: string;
+  performed_by: string;
+  performed_by_email: string;
+  action_type: string;
+  previous_value: Record<string, unknown> | null;
+  new_value: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface OperationalZoneDetailResponse {
+  zone: OperationalZoneRecord;
+  geometry_versions: Array<{
+    id: string;
+    version: number;
+    geometry_type: 'rectangle' | 'polygon';
+    area_sq_km: number;
+    is_current: boolean;
+    updated_at: string;
+  }>;
+  notifications: OperationalZoneNotificationRecord[];
+  audit_logs: OperationalZoneAuditRecord[];
+}
+
 export class TrinetraApiClient {
   constructor(private readonly supabase: SupabaseClient) {}
 
@@ -2118,5 +2197,181 @@ export class TrinetraApiClient {
       return createErrorResponse({ code: ERROR_CODES.FORBIDDEN, message: error.message }, meta);
     }
     return createSuccessResponse({ submitted: true }, meta);
+  }
+
+  private async requestOperationalZoneApi<T>(
+    path: string,
+    init?: { method?: string; headers?: Record<string, string>; body?: string },
+  ): Promise<ApiResponse<T>> {
+    const meta = createMeta();
+    try {
+      const { data: sessData } = await this.supabase.auth.getSession();
+      const token = sessData.session?.access_token;
+      if (!token) {
+        return createErrorResponse(
+          { code: ERROR_CODES.UNAUTHORIZED, message: 'Sign in required for Operational Alert Zones.' },
+          meta,
+        );
+      }
+      const fetchFn = (
+        globalThis as unknown as {
+          fetch: (
+            url: string,
+            opts?: { method?: string; headers?: Record<string, string>; body?: string },
+          ) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
+        }
+      ).fetch;
+      const resp = await fetchFn(`/api/operational-zones${path}`, {
+        ...init,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          ...(init?.headers ?? {}),
+        },
+      });
+      const json = (await resp.json().catch(() => ({}))) as T & { detail?: string };
+      if (!resp.ok) {
+        return createErrorResponse(
+          {
+            code: resp.status === 403 ? ERROR_CODES.FORBIDDEN : ERROR_CODES.VALIDATION_ERROR,
+            message: json.detail || `Operational Zone API error (HTTP ${resp.status})`,
+          },
+          meta,
+        );
+      }
+      return createSuccessResponse(json, meta);
+    } catch (err) {
+      return createErrorResponse(
+        {
+          code: ERROR_CODES.INTERNAL_ERROR,
+          message: err instanceof Error ? err.message : 'Operational Zone request failed',
+        },
+        meta,
+      );
+    }
+  }
+
+  async listOperationalZones(params?: {
+    status?: string;
+    severity?: string;
+    category?: string;
+    search?: string;
+  }): Promise<ApiResponse<OperationalZoneRecord[]>> {
+    const parts: string[] = [];
+    if (params?.status) parts.push(`status=${encodeURIComponent(params.status)}`);
+    if (params?.severity) parts.push(`severity=${encodeURIComponent(params.severity)}`);
+    if (params?.category) parts.push(`category=${encodeURIComponent(params.category)}`);
+    if (params?.search) parts.push(`search=${encodeURIComponent(params.search)}`);
+    const suffix = parts.length > 0 ? `?${parts.join('&')}` : '';
+    const res = await this.requestOperationalZoneApi<{ zones: OperationalZoneRecord[] }>(suffix);
+    if (!res.ok) return res;
+    return createSuccessResponse(res.data.zones ?? [], res.meta);
+  }
+
+  async createOperationalZoneDraft(input: {
+    title: string;
+    category: string;
+    severity: OperationalZoneSeverity;
+    description: string;
+    operational_instructions: string;
+    intelligence_references: string[];
+    responsible_ps?: string;
+    district_police?: string;
+    specific_officer?: string;
+    assigned_officer?: string;
+    assigned_unit?: string;
+    recipient_groups: string[];
+    location_summary: string;
+    geometry_type: 'rectangle' | 'polygon';
+    geometry_geojson: { type: 'Polygon'; coordinates: number[][][] };
+    publish_immediately?: boolean;
+    idempotency_key?: string;
+  }): Promise<
+    ApiResponse<{
+      zone: OperationalZoneRecord;
+      notifications: OperationalZoneNotificationRecord[];
+      already_published?: boolean;
+    }>
+  > {
+    return this.requestOperationalZoneApi<{
+      zone: OperationalZoneRecord;
+      notifications: OperationalZoneNotificationRecord[];
+      already_published?: boolean;
+    }>('', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  async getOperationalZoneDetail(zoneId: string): Promise<ApiResponse<OperationalZoneDetailResponse>> {
+    return this.requestOperationalZoneApi<OperationalZoneDetailResponse>(`/${zoneId}`);
+  }
+
+  async updateOperationalZone(
+    zoneId: string,
+    input: Partial<{
+      title: string;
+      category: string;
+      severity: OperationalZoneSeverity;
+      status: OperationalZoneStatus;
+      description: string;
+      operational_instructions: string;
+      intelligence_references: string[];
+      assigned_officer: string;
+      assigned_unit: string;
+      recipient_groups: string[];
+      location_summary: string;
+      notes: string;
+    }>,
+  ): Promise<ApiResponse<OperationalZoneRecord>> {
+    const res = await this.requestOperationalZoneApi<{ zone: OperationalZoneRecord }>(`/${zoneId}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) return res;
+    return createSuccessResponse(res.data.zone, res.meta);
+  }
+
+  async updateOperationalZoneGeometry(
+    zoneId: string,
+    input: {
+      geometry_type: 'rectangle' | 'polygon';
+      geometry_geojson: { type: 'Polygon'; coordinates: number[][][] };
+    },
+  ): Promise<ApiResponse<OperationalZoneRecord>> {
+    const res = await this.requestOperationalZoneApi<{ zone: OperationalZoneRecord }>(
+      `/${zoneId}/geometry`,
+      { method: 'PUT', body: JSON.stringify(input) },
+    );
+    if (!res.ok) return res;
+    return createSuccessResponse(res.data.zone, res.meta);
+  }
+
+  async publishOperationalZone(zoneId: string): Promise<
+    ApiResponse<{
+      zone: OperationalZoneRecord;
+      notifications: OperationalZoneNotificationRecord[];
+      simulation_notice: string;
+    }>
+  > {
+    return this.requestOperationalZoneApi(`/${zoneId}/publish`, { method: 'POST' });
+  }
+
+  async resolveOperationalZone(zoneId: string, notes = ''): Promise<ApiResponse<OperationalZoneRecord>> {
+    const res = await this.requestOperationalZoneApi<{ zone: OperationalZoneRecord }>(
+      `/${zoneId}/resolve`,
+      { method: 'POST', body: JSON.stringify({ notes }) },
+    );
+    if (!res.ok) return res;
+    return createSuccessResponse(res.data.zone, res.meta);
+  }
+
+  async reopenOperationalZone(zoneId: string, notes = ''): Promise<ApiResponse<OperationalZoneRecord>> {
+    const res = await this.requestOperationalZoneApi<{ zone: OperationalZoneRecord }>(
+      `/${zoneId}/reopen`,
+      { method: 'POST', body: JSON.stringify({ notes }) },
+    );
+    if (!res.ok) return res;
+    return createSuccessResponse(res.data.zone, res.meta);
   }
 }

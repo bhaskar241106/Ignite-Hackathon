@@ -21,6 +21,7 @@ import type {
   DisasterEventRecord,
   GeoJsonFeatureCollection,
   IncidentSummaryRecord,
+  OperationalZoneRecord,
   OverviewSituationCounts,
   TrinetraApiClient,
 } from '@trinetra/api-client';
@@ -81,6 +82,8 @@ export interface LiveSituationMapViewProps {
   onRefresh: () => void;
   onSelectIncident: (incidentId: string) => void;
   onNavigateRoute: (route: NavRouteId) => void;
+  operationalZones?: OperationalZoneRecord[] | undefined;
+  onSelectOperationalZone?: ((zoneId: string) => void) | undefined;
 }
 
 export function LiveSituationMapView({
@@ -102,6 +105,8 @@ export function LiveSituationMapView({
   onRefresh,
   onSelectIncident,
   onNavigateRoute,
+  operationalZones = [],
+  onSelectOperationalZone,
 }: LiveSituationMapViewProps) {
   const [timeRange, setTimeRange] = useState<TimeRangeOption>('24h');
   const [analyticsReport, setAnalyticsReport] = useState<AnalyticsReportData | null>(null);
@@ -401,6 +406,8 @@ export function LiveSituationMapView({
         incidents={incidents}
         resetSignal={resetSignal}
         cursorCoords={cursorCoords}
+        operationalZones={operationalZones}
+        onOperationalZoneSelect={onSelectOperationalZone}
         onCoordinateHover={onCoordinateHover}
         onToggleLayer={onToggleLayer}
         onResetOverview={onResetOverview}
