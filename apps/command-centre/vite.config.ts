@@ -4,6 +4,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import {
+  createHoneypotRecorder,
+  isDecoyUsername,
+  trinetraHoneypotPlugin,
+  type HoneypotRecorder,
+} from './server/honeypot';
 
 const SELF_REGISTER_ROLES = new Set([
   'command_operator',
@@ -120,6 +126,7 @@ function trinetraAttestationAuthPlugin(
   supabaseUrl: string,
   anonKey: string,
   serviceRoleKey: string,
+  recordHoneypot: HoneypotRecorder,
 ): Plugin {
   const attachMiddleware = (middlewares: {
     use: (path: string, fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void;
@@ -309,6 +316,9 @@ function trinetraAttestationAuthPlugin(
           );
 
         if (!enrolledByName || !enrolledByName.email) {
+          if (isDecoyUsername(canonicalUser)) {
+            recordHoneypot(req, { kind: 'decoy_username', detail: canonicalUser });
+          }
           const hasLegacyAccount = allUsers.some(
             (u) => u.user_metadata?.full_name?.trim().toLowerCase() === canonicalUser,
           );
@@ -500,6 +510,8 @@ export default defineConfig(({ mode }) => {
   const groqBaseUrl = serverEnv.TRINETRA_LLM_BASE_URL || 'https://api.groq.com/openai/v1';
   const fusionApiUrl = serverEnv.FUSION_API_URL || 'http://127.0.0.1:8000';
 
+  const recordHoneypot = createHoneypotRecorder(path.join(rootEnvDir, 'logs/honeypot.log'));
+
   const fusionProxy = {
     '/api/ranking': { target: fusionApiUrl, changeOrigin: true },
     '/api/reports': { target: fusionApiUrl, changeOrigin: true },
@@ -513,12 +525,17 @@ export default defineConfig(({ mode }) => {
   return {
     envDir: '../..',
     plugins: [
+      trinetraHoneypotPlugin(recordHoneypot),
       react(),
       tailwindcss(),
-      trinetraAttestationAuthPlugin(supabaseUrl, anonKey, serviceRoleKey),
+      trinetraAttestationAuthPlugin(supabaseUrl, anonKey, serviceRoleKey, recordHoneypot),
       trinetraGroqCopilotPlugin(groqKeys, groqModel, groqBaseUrl),
     ],
     server: {
+      fs: {
+        // Vite's defaults, plus logs: the dev server can otherwise serve workspace files.
+        deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '*.log'],
+      },
       proxy: {
         ...fusionProxy,
         '/bhuvan-wms': {
