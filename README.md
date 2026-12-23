@@ -12,6 +12,8 @@
   <a href="#-methods--mathematical-pipelines"><img src="https://img.shields.io/badge/Fusion-Explainable_%2B_VERIFY_FIRST-FA500F?style=flat-square" alt="Fusion" /></a>
   <a href="#-local-hosting--l7-load-balancer"><img src="https://img.shields.io/badge/Load_Balancer-L7_Least_Connections-E10500?style=flat-square" alt="Load Balancer" /></a>
   <a href="#-verification--release-status"><img src="https://img.shields.io/badge/Release-v1.0.0--rc1-1C4E36?style=flat-square" alt="Release" /></a>
+  <a href="#-licensing"><img src="https://img.shields.io/badge/Code_License-MIT-111111?style=flat-square" alt="Code License MIT" /></a>
+  <a href="#-licensing"><img src="https://img.shields.io/badge/Models_%26_Datasets-CC--BY--NC--SA--4.0-FF8205?style=flat-square" alt="Models License" /></a>
 </p>
 
 <p>
@@ -30,7 +32,9 @@
   <a href="#-applications--16-command-centre-modules">Apps &amp; Modules</a> •
   <a href="#-local-hosting--l7-load-balancer">Load Balancer</a> •
   <a href="#-datasets--provenance">Datasets</a> •
-  <a href="#-quick-start">Quick Start</a>
+  <a href="#-quick-start">Quick Start</a> •
+  <a href="#-contributing">Contributing</a> •
+  <a href="#-licensing">Licensing</a>
 </p>
 
 </div>
@@ -55,6 +59,8 @@
 | ⚖️ [**Local Load Balancer**](#-local-hosting--l7-load-balancer) | Multi-instance L7 proxy (`5175` → `5176,5177` &amp; `8010` → `8005,8006,8007`) | [scripts/local-lb.mjs](scripts/local-lb.mjs) |
 | 🛰️ [**Datasets & Cache**](#-datasets--provenance) | Processed Visakhapatnam fusion dataset, raw cache, 3D GIS GeoJSON layers | [data/sources.json](data/sources.json) |
 | 📊 [**Metrics & Proof**](#-verification--release-status) | Held-out metrics, proxy ablation chart, downloadable PDF &amp; test commands | [TRINETRA_Model_Metrics_Report.pdf](docs/proof/TRINETRA_Model_Metrics_Report.pdf) |
+| 🤝 [**Contributing**](#-contributing) | 6-role workflow, branching, code style, API envelopes &amp; PR checklist | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) |
+| 📜 [**Licensing**](#-licensing) | `MIT` source code licence + upstream model/dataset non-commercial terms | [LICENSE](LICENSE) |
 
 ---
 
@@ -432,5 +438,70 @@ python ml/build_actual_data.py
 - **Service Suites (`backend/services/*`):** `geospatial` (`6/6`), `satellite` (`4/4`), `assessment` (`5/5`), `ai` (`4/4`) via `uv run pytest`.
 - **Android Build (`apps/communication`):** `gradle testDebugUnitTest assembleDebug` (`app-debug.apk`).
 - **Key Docs:** [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [DATABASE.md](docs/DATABASE.md) · [API_CONTRACTS.md](docs/API_CONTRACTS.md) · [SECURITY.md](docs/SECURITY.md) · [DATA_SOURCES.md](docs/DATA_SOURCES.md) · [DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md)
+
+</details>
+
+---
+
+## 🤝 Contributing
+
+Contributions follow the engineering conventions defined in [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+
+### Branching &amp; Pull Request Workflow
+1. **Protected `main`:** Develop on scoped branches rather than committing directly to `main`:
+   - Feature branches: `feat/P<nn>-<module>-<short-desc>` (e.g., `feat/P02-supabase-core-schema`)
+   - Bugfix branches: `fix/<module>-<short-desc>`
+2. **Pre-PR Quality Gates:**
+   - Monorepo type &amp; unit checks pass: `pnpm typecheck`, `pnpm test`, `pnpm build`
+   - Any migration under `backend/supabase/migrations/` (`YYYYMMDDHHMMSS_<description>.sql`) updates [docs/DATABASE.md](docs/DATABASE.md) and includes RLS verification tests
+   - Python services (`backend/services/*`) pass `uv run pytest` and `ruff` (line length `100`)
+
+<details>
+<summary><b>🧭 Ownership Areas, Coding Standards &amp; Logging Rules (Click to Expand)</b></summary>
+
+#### Six-Role Ownership Model
+| Role | Primary Ownership |
+| :--- | :--- |
+| **Platform &amp; Backend Lead** | `backend/supabase/` (migrations, RLS, Auth, Storage, Edge Functions), `packages/configuration` |
+| **Web Command Centre Lead** | `apps/command-centre/`, `packages/shared-ui`, MapLibre GL JS / Cesium integration |
+| **Shared Contracts &amp; Sync Engineer** | `packages/shared-types`, `packages/validation`, `packages/api-client`, offline sync engine |
+| **Field Mobile Engineer** | `apps/field-intelligence/` (React Native, Expo, SQLite, camera/GPS) |
+| **Resilient Comms Engineer** | `apps/communication/` (Native Android Kotlin, Wi-Fi Direct, SMS, store-and-forward) |
+| **Geospatial, Satellite &amp; AI Engineer** | `backend/services/` (`geospatial`, `satellite`, `assessment`, `ai` in Python/FastAPI) |
+
+#### Language, API &amp; Logging Conventions
+- **TypeScript:** `strict: true`, `noUncheckedIndexedAccess: true`; `kebab-case.ts` / `PascalCase.tsx`; packages named `@trinetra/<name>`.
+- **SQL / PostgreSQL:** `snake_case` for all tables, columns, indexes, and functions.
+- **Python 3.12 (`uv`):** `snake_case` modules/functions, `PascalCase` Pydantic models, full type hints on public functions.
+- **Kotlin (`apps/communication`):** `ktlint` style under package `in.gov.ap.trinetra.communication`.
+- **Standard API Envelope:** `{ ok, data | error, meta: { request_id, timestamp } }` using canonical `ERROR_CODES` from `@trinetra/configuration`.
+- **Structured Logging:** Emit JSON (`timestamp`, `level`, `service`, `request_id`, `event`) and **never** log JWTs, `SUPABASE_SERVICE_ROLE_KEY`, credentials, or private media URLs.
+
+</details>
+
+---
+
+## 📜 Licensing
+
+TRINETRA uses a **dual-boundary licensing structure** separating first-party platform code from third-party pretrained models and external geospatial/crisis datasets:
+
+- **TRINETRA Platform Source Code:** Licensed under the **[MIT License](LICENSE)**.
+- **Pretrained Models &amp; External Datasets:** Governed by their respective upstream licences — notably **`CC-BY-NC-SA-4.0` (non-commercial use only)** for the `damage-spotter` ONNX weights, xBD benchmark tiles, and QCRI HumAID datasets.
+
+<details>
+<summary><b>📄 Full Third-Party Model &amp; Dataset Licence Matrix (Click to Expand)</b></summary>
+
+| Asset / Dataset | Upstream Provider | Licence | Commercial Use / Notes |
+| :--- | :--- | :--- | :--- |
+| **TRINETRA Source Code** | Project Contributors | [`MIT`](LICENSE) | Permissive open-source code licence |
+| **`damage-spotter` INT8 ONNX &amp; xBD Tiles** | `Ghongha007/damage-spotter` (xBD) | `CC-BY-NC-SA-4.0` | **Non-commercial only** (example repo code MIT) |
+| **QCRI HumAID-all Crisis Tweets** | QCRI | `CC-BY-NC-SA-4.0` | **Non-commercial only** |
+| **WorldPop India 2020 (100m / 1km)** | WorldPop | `CC-BY-4.0` | Attribution required |
+| **Microsoft Global Building Footprints** | Microsoft | `CDLA-Permissive-2.0` | Attribution &amp; footprint-only caveat |
+| **OpenStreetMap Roads / Facilities** | OpenStreetMap / Geofabrik | `ODbL 1.0` | Share-alike &amp; attribution |
+| **Copernicus Sentinel-1/2 &amp; DEM GLO-30** | ESA / Copernicus | Copernicus Open Access | Open access; registration required for bulk downloads |
+| **LGD / BharatLAS Subdistrict Boundaries** | Gov. of India / LGD | Open Government / LGD Reference | Official planning reference |
+
+See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) and [data/sources.json](data/sources.json) for full attribution and operational boundaries.
 
 </details>
